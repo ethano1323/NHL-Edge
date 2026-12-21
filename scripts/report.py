@@ -206,12 +206,12 @@ def write_report(out: dict) -> None:
 
     # 7. health
     L.append("## 7. Data health\n")
-    L.append("| Season | Games | ESPN moneyline | Puck line | Total | Opening ML | Dropped (in-game snapshot) | Book |")
-    L.append("|---|---|---|---|---|---|---|---|")
+    L.append("| Season | Games | ESPN moneyline | Puck line | Total | Opening ML | Dropped (in-game snapshot) | Puck line side fixed | Book |")
+    L.append("|---|---|---|---|---|---|---|---|---|")
     for h in out["health"]:
         L.append(f"| {h['season'] - 1}-{str(h['season'])[2:]} | {h['games']:,} | {h['ml'] * 100:.0f}% | "
                  f"{h['pl'] * 100:.0f}% | {h['tot'] * 100:.0f}% | {h['open'] * 100:.0f}% | "
-                 f"{h.get('dropped', 0)} | {h['provider']} |")
+                 f"{h.get('dropped', 0)} | {h.get('pl_fixed', 0)} | {h['provider']} |")
     L.append("\nEvery graded bet is in `reports/backtest_bets.csv.gz` (open it in Excel or Google Sheets).\n")
     L.append("_Data: NHL play-by-play via sportsdataverse-data (from the official NHL API), ESPN lines. "
              "For entertainment and research. Not financial advice._\n")

@@ -19,7 +19,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from common import (DATA, FIT_SEASONS, HIST, REPORTS, VALID_SEASONS, current_season, ev, log, logit,
+from common import (DATA, FIT_SEASONS, HIST, REPORTS, VALID_SEASONS, current_season, ev, implied, log, logit,
                     novig_two_way, sigmoid, write_json)
 from goalmodel import MARGINS, TOTALS
 
@@ -62,7 +62,37 @@ def load(seasons) -> pd.DataFrame:
         if c in o:
             o[c] = pd.to_numeric(o[c], errors="coerce")
     df = p.merge(o, on="game_id", how="left")
+    df = fix_puck_line_side(df)
     return drop_live_snapshots(df)
+
+
+def fix_puck_line_side(df: pd.DataFrame) -> pd.DataFrame:
+    """The -1.5 always belongs to the moneyline favorite (reverse puck lines don't exist in practice).
+    ESPN's 'favorite' flag sometimes disagrees in near-even games, which mislabeled ~1% of games
+    (e.g. CHI +1.5 at +230 when CHI was the -1.5 side). Prices stay with their team; only the sign is fixed.
+    If the prices still don't fit (the -1.5 side priced shorter while the favorite is under 70%), drop the line."""
+    df = df.copy()
+    df["pl_fixed"] = False
+    need = {"ml_h", "ml_a", "pl_line_h", "pl_h", "pl_a"}
+    if not need.issubset(df.columns):
+        return df
+    ok = df.ml_h.notna() & df.ml_a.notna() & df.pl_line_h.abs().eq(1.5)
+    ph = df.ml_h.map(lambda a: implied(a) if pd.notna(a) else np.nan)
+    pa = df.ml_a.map(lambda a: implied(a) if pd.notna(a) else np.nan)
+    fav_home = ph > pa
+    want = np.where(fav_home, -1.5, 1.5)
+    flip = ok & (df.pl_line_h != want) & (ph != pa)
+    df.loc[flip, "pl_line_h"] = want[flip.values]
+    df.loc[flip, "pl_fixed"] = True
+    # price check: the -1.5 side should carry the longer price unless the favorite is very heavy
+    minus_price = np.where(df.pl_line_h < 0, df.pl_h, df.pl_a)
+    plus_price = np.where(df.pl_line_h < 0, df.pl_a, df.pl_h)
+    fav_p = np.maximum(ph, pa) / (ph + pa)
+    bad = ok & (minus_price < plus_price) & (fav_p < 0.70)
+    df.loc[bad, ["pl_line_h", "pl_h", "pl_a"]] = np.nan
+    if flip.any() or bad.any():
+        log(f"puck line: fixed the -1.5 side on {int(flip.sum())} games, dropped {int(bad.sum())} inconsistent lines")
+    return df
 
 
 ODDS_COLS = ["ml_h", "ml_a", "ml_h_open", "ml_a_open", "pl_line_h", "pl_h", "pl_a", "tot_line", "over", "under",
@@ -348,6 +378,7 @@ def data_health(df: pd.DataFrame) -> list[dict]:
         pct = lambda c: float(g[c].notna().mean()) if c in g else 0.0
         rows.append({"season": int(s), "games": n, "ml": pct("ml_h"), "pl": pct("pl_h"), "tot": pct("over"),
                      "open": pct("ml_h_open"), "dropped": int(g.odds_dropped.sum()) if "odds_dropped" in g else 0,
+                     "pl_fixed": int(g.pl_fixed.sum()) if "pl_fixed" in g else 0,
                      "provider": (g.provider.mode().iloc[0] if "provider" in g and g.provider.notna().any() else "—")})
     return rows
 

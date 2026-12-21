@@ -131,9 +131,12 @@ def parse_provider(o: dict) -> dict:
                          _get(h, "current", "pointSpread")))
     if line is None and o.get("spread") is not None:
         sp = abs(to_line(o.get("spread")) or 0)
-        fav_home = h.get("favorite")
-        if fav_home is None and r["ml_h"] is not None and r["ml_a"] is not None:
+        # the -1.5 goes to the moneyline favorite; ESPN's 'favorite' flag is only a fallback
+        fav_home = None
+        if r["ml_h"] is not None and r["ml_a"] is not None and r["ml_h"] != r["ml_a"]:
             fav_home = implied(r["ml_h"]) > implied(r["ml_a"])
+        if fav_home is None:
+            fav_home = h.get("favorite")
         if sp and fav_home is not None:
             line = -sp if fav_home else sp
     r["pl_line_h"] = line
