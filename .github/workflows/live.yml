@@ -1,0 +1,61 @@
+name: NHL live
+
+on:
+  schedule:
+    - cron: "17 14 * * *"          # morning: signals + recap (8:17 AM CST / 9:17 AM CDT)
+    - cron: "7,37 15-23 * * *"     # lines every 30 min, 9 AM-6 PM CST
+    - cron: "7,37 0-4 * * *"       # ... and 6-10:37 PM CST (an hour later in CDT)
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "odds = pull lines now; signals = rebuild signals + recap"
+        default: "odds"
+        type: choice
+        options: [odds, signals]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: live
+  cancel-in-progress: false
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: pip install -r requirements.txt
+
+      - name: Check repo layout
+        run: python scripts/check_layout.py live
+
+      - name: Run
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: |
+          MODE="${{ inputs.mode }}"
+          if [ -z "$MODE" ]; then
+            if [ "${{ github.event.schedule }}" = "17 14 * * *" ]; then MODE=signals; else MODE=odds; fi
+          fi
+          echo "mode: $MODE"
+          python scripts/live.py "$MODE"
+
+      - name: Save
+        run: |
+          git config user.name "nhl-edge-bot"
+          git config user.email "actions@users.noreply.github.com"
+          for f in data/site.json data/plays_log.json data/alerts_state.json data/team_signals.json; do
+            if [ -f "$f" ]; then git add "$f"; fi
+          done
+          git commit -q -m "live $(date -u +%FT%H:%M)" || { echo "nothing new"; exit 0; }
+          for i in 1 2 3; do git pull -q --rebase && git push -q && break; sleep 5; done
