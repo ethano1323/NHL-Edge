@@ -43,6 +43,11 @@ def load(seasons) -> pd.DataFrame:
     odds = [pd.read_parquet(HIST / f"odds_{y}.parquet") for y in seasons if (HIST / f"odds_{y}.parquet").exists()]
     o = pd.concat([x for x in odds if len(x)], ignore_index=True) if odds else pd.DataFrame({"game_id": []})
     o = o.drop_duplicates("game_id")
+    # ESPN fields can arrive as None/text: force every odds column to a number (missing -> NaN)
+    for c in ["ml_h", "ml_a", "ml_h_open", "ml_a_open", "pl_line_h", "pl_h", "pl_a",
+              "tot_line", "over", "under", "tot_line_open"]:
+        if c in o:
+            o[c] = pd.to_numeric(o[c], errors="coerce")
     return p.merge(o, on="game_id", how="left")
 
 
@@ -95,7 +100,8 @@ def market_frame(df: pd.DataFrame, mkt: str) -> pd.DataFrame:
     # model probability conditional on no push (what the two-way market prices)
     f["p_model_c"] = np.clip(f.p_model_a / (1 - f.p_push).clip(lower=1e-6), 1e-4, 1 - 1e-4)
     if f.open_a.notna().any():
-        f["p_open_a"] = [novig_two_way(a, b)[0] if a == a and b == b else np.nan for a, b in zip(f.open_a, f.open_b)]
+        f["p_open_a"] = [novig_two_way(a, b)[0] if pd.notna(a) and pd.notna(b) else np.nan
+                         for a, b in zip(f.open_a, f.open_b)]
     else:
         f["p_open_a"] = np.nan
     return f

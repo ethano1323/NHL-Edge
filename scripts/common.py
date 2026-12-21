@@ -92,7 +92,10 @@ def _json_default(o):
 # ---------- odds helpers ----------
 
 def american_to_decimal(a) -> float:
-    a = float(a)
+    try:
+        a = float(a)
+    except (TypeError, ValueError):     # None / blank / text from the odds feed
+        return float("nan")
     if a >= 100:
         return 1 + a / 100
     if a <= -100:
