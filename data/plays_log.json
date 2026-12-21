@@ -1,0 +1,62 @@
+{
+ "401892980:away": {
+  "id": "401892980",
+  "side": "away",
+  "team": "CBJ",
+  "game": "CBJ @ PHI",
+  "date": "2026-12-21",
+  "start": "2026-12-22T00:00:00+00:00",
+  "paper": true,
+  "first": {
+   "ts": "2026-12-21T17:38-06:00",
+   "price": -112.0,
+   "ev": 0.056548987866442246
+  },
+  "result": null,
+  "counted": null,
+  "last": {
+   "ts": "2026-12-21T17:38-06:00",
+   "price": -112.0,
+   "ev": 0.056548987866442246
+  },
+  "status": "open",
+  "book": "Draft Kings",
+  "bet_at": -121,
+  "p_s1": 0.5581768237784979,
+  "p_mkt": 0.5043297540699688,
+  "why": [
+   "PHI on a back-to-back",
+   "CBJ luck -5.3 goals over 20 games"
+  ]
+ },
+ "401892982:home": {
+  "id": "401892982",
+  "side": "home",
+  "team": "VGK",
+  "game": "CAR @ VGK",
+  "date": "2026-12-21",
+  "start": "2026-12-22T03:00:00+00:00",
+  "paper": true,
+  "first": {
+   "ts": "2026-12-21T17:38-06:00",
+   "price": 136.0,
+   "ev": 0.04271206244659864
+  },
+  "result": null,
+  "counted": null,
+  "last": {
+   "ts": "2026-12-21T17:38-06:00",
+   "price": 136.0,
+   "ev": 0.04271206244659864
+  },
+  "status": "open",
+  "book": "Draft Kings",
+  "bet_at": 131,
+  "p_s1": 0.4418271451044909,
+  "p_mkt": 0.4066302458405761,
+  "why": [
+   "VGK luck -11.3 goals over 20 games",
+   "CAR luck +14.7 goals over 20 games"
+  ]
+ }
+}
