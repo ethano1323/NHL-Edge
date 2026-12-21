@@ -4,3 +4,4 @@ __pycache__/
 data/hist/shots_*.parquet
 data/features.parquet
 data/predictions.parquet
+data/hist/lineups_*.parquet
