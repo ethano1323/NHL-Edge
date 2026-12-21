@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+# rebuilt every run from the play-by-play download (too big to keep in git)
+data/hist/shots_*.parquet
+data/features.parquet
+data/predictions.parquet
