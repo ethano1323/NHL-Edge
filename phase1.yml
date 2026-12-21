@@ -1,0 +1,79 @@
+name: Phase 1 backtest
+
+on:
+  workflow_dispatch:
+    inputs:
+      seasons:
+        description: "Seasons by end year (2024 = 2023-24). 'all' = 2014 to now"
+        default: "all"
+      refetch_odds:
+        description: "Re-download every ESPN line (only if the parser changed)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: phase1
+  cancel-in-progress: false
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      SEASONS: ${{ inputs.seasons }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: pip install -r requirements.txt
+
+      - name: Check repo layout
+        run: python scripts/check_layout.py
+
+      - name: Git identity
+        run: |
+          git config user.name "nhl-edge-bot"
+          git config user.email "actions@users.noreply.github.com"
+
+      - name: 1. Play-by-play (GitHub-hosted NHL data)
+        run: |
+          S=$([ "$SEASONS" = "all" ] && echo "" || echo "$SEASONS")
+          python scripts/fetch_pbp.py ${S:+--seasons "$S"}
+
+      - name: 2. xG model, ratings, goal model
+        run: |
+          S=$([ "$SEASONS" = "all" ] && echo "" || echo "$SEASONS")
+          python scripts/xg.py ${S:+--seasons "$S"}
+          python scripts/ratings.py ${S:+--seasons "$S"}
+          python scripts/goalmodel.py
+
+      - name: 3. ESPN lines (saved after each season, so a timeout loses nothing)
+        run: |
+          FORCE=$([ "${{ inputs.refetch_odds }}" = "true" ] && echo "--force" || echo "")
+          for s in $(python scripts/common.py --expand "$SEASONS"); do
+            python scripts/espn_odds.py --seasons "$s" $FORCE
+            git add data/hist/games_$s.parquet data/hist/odds_$s.parquet 2>/dev/null || true
+            git commit -q -m "ESPN lines $s" || true
+            git pull -q --rebase || true
+            git push -q || true
+          done
+
+      - name: 4. Backtest and report
+        run: |
+          S=$([ "$SEASONS" = "all" ] && echo "" || echo "$SEASONS")
+          python scripts/backtest.py ${S:+--seasons "$S"}
+
+      - name: Save results
+        run: |
+          git add reports data/*.json data/hist/games_*.parquet data/hist/odds_*.parquet
+          git commit -q -m "Phase 1 backtest $(date -u +%F)" || echo "nothing new"
+          git pull -q --rebase || true
+          git push -q
