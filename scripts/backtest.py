@@ -534,7 +534,8 @@ def run(seasons) -> dict:
     pred = pd.read_parquet(DATA / "predictions.parquet")
     fit_s, val_s, note = choose_periods(df)
     live = [current_season()]
-    out = {"periods": {"fit": fit_s, "valid": val_s, "live": live, "note": note},
+    import datetime as _dt
+    out = {"built": _dt.date.today().isoformat(), "periods": {"fit": fit_s, "valid": val_s, "live": live, "note": note},
            "health": data_health(df), "markets": {}}
     all_bets = []
     for mkt in MARKETS:
