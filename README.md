@@ -1,4 +1,89 @@
-# NHL Edge Model: Phase 1 (research backtest), v0.2
+# NHL Edge Model, v1.0
+
+**Phase 2 (this release): a live site for S1**, the only rule that survived the backtest. Phase 1, the research backtest, is further down and still runs on its own.
+
+## Phase 2: the S1 live site
+
+### What it does
+- **Every morning (~8:17 AM CT):** rebuilds each team's **luck** (goals − xG at 5v5, last 20 games) from NHL play-by-play, grades last night's plays, and posts a recap to Discord.
+- **Every 30 minutes (~9 AM–10:30 PM CT):** pulls ESPN's moneylines, marks teams on a **back-to-back**, and prices every game with S1. A play is posted when EV ≥ 2%, and new plays go to Discord.
+- **Every play is 1u** and shows a **"bet at X or better"** price, so you can shop your books.
+- **Paper trading until PROVEN.** Plays are tagged 📄 PAPER until **both** of these hold:
+  1. Pooled z (backtest + every graded play since) ≥ 2.5.
+  2. The site's own paper tracker is profitable over 100+ plays.
+
+  Then plays switch to 🟢 LIVE automatically.
+- **Faded plays:** if the line moves and the edge disappears before puck drop, the play is marked *Faded* and isn't counted. Counted plays are graded at the last pre-game price the site saw, which is about the close.
+
+```
+S1:  P(home) = sigmoid( logit(no-vig ESPN P(home))
+                        + 0.175 × (away on back-to-back − home on back-to-back)
+                        − 0.056 × (home luck20 − away luck20) / 10 )
+Bet the side with EV ≥ 2% at ESPN's price. 1u. Coefficients come from the Phase 1 fit seasons (data/backtest.json).
+```
+
+Backtest at ESPN closing prices: **+4.4%** (2019-22, 1,221 bets), **+5.1%** (2022-26, 1,594), **+8.0%** (2026-27, 161). At about 400 plays a season, the expected profit is ~+20u, with a normal swing of ±22u. A losing season is possible even if the edge is real.
+
+### Setup (about 10 minutes)
+
+**1. Upload the new files** into your `NHL-Edge` repo (Add file → Upload files, keeping folders):
+```
+index.html
+scripts/s1.py
+scripts/live.py
+scripts/check_layout.py      (replaces the old one)
+scripts/backtest.py          (replaces the old one: adds a build date so the tracker doesn't double-count)
+tests/mock_espn.py           (optional, offline test)
+```
+`.github` won't drag in, so: **Add file → Create new file** → name it `.github/workflows/live.yml` → paste the contents of `live.yml` → **Commit**.
+
+**2. Turn on the site:** Settings → Pages → *Deploy from a branch* → `main` / `(root)` → Save. The site will be at `https://<your-username>.github.io/NHL-Edge/`.
+
+**3. Discord alerts:** in your existing Discord server, click **+** next to *Text Channels* → name it `nhl-edges` → ⚙ *Edit Channel* → **Integrations → Webhooks → New Webhook → Copy Webhook URL**. Then in the repo go to **Settings → Secrets and variables → Actions → New repository secret** → name `DISCORD_WEBHOOK_URL` → paste.
+- Optional: add a **Variable** named `SITE_URL` with your site link, so alerts link to it.
+
+**4. First run:** Actions → **NHL live** → Run workflow → mode **signals** → Run (about 3 minutes). After that it runs on its own.
+
+**5. Optional, on the site's Settings tab:**
+- **Unit size** in dollars.
+- **Cross-device sync:** a token with *Gists: Read and write*.
+- **↻ Refresh now:** the same token, also with *Actions: Read and write* on this repo. Your NFL/CBB token works if you add this repo to it.
+
+### What an alert looks like
+```
+📄 PAPER · 1u · TOR ML +131 (Draft Kings) · TOR @ BUF, Mon 6:00 PM CT
+   EV +6.2% · bet at +118 or better · BUF on a back-to-back; TOR luck -13.0 goals over 20 games
+```
+
+### Your nightly routine
+1. In the hours before puck drop, open **Plays** or check Discord.
+2. Find **the bet-at price or better** at your books. If you can't, skip it.
+3. Tap **Save bet** (with your price and book) or **Skip…** with a reason.
+4. Nothing else. Grading, the tracker and the PROVEN switch are all automatic.
+
+### Site tabs
+| Tab | Shows |
+|---|---|
+| Plays | Today's S1 plays: price, bet-at, EV, why (back-to-back / luck), Save / Skip, and PAPER/LIVE progress bars |
+| All games | Every game: moneyline, market % vs. S1 %, EV both sides, back-to-backs, luck |
+| Tracker | Paper record, units, ROI, monthly results, every graded play, and where S1 stands vs. PROVEN |
+| My bets | Your saved bets graded at your price, plus how skipped plays would have done |
+| Settings | Unit size, sync, refresh |
+
+### Troubleshooting (Phase 2)
+| Problem | Fix |
+|---|---|
+| Site says *data/site.json not found* | Run step 4 (NHL live → signals) once, and make sure Pages is on. |
+| **STOPPED: ESPN didn't answer** | The next run (30 min later) tries again. |
+| No Discord messages | Check the `DISCORD_WEBHOOK_URL` secret. Alerts go out only for new plays. |
+| ↻ Refresh says 403/404 | The token needs this repo selected with *Actions: Read and write*. Check the repository name in Settings. |
+| Fails at **Save** (403) | Settings → Actions → General → Workflow permissions → Read and write. |
+
+Offline test: `python tests/mock_espn.py`, then `ESPN_MOCK_DIR=tests/fixtures NHL_NOW=2026-12-21T22:00:00+00:00 python scripts/live.py signals`.
+
+---
+
+# Phase 1: research backtest, v0.2
 
 ## New in v0.2 (Phase 1b)
 
