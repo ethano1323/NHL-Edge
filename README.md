@@ -1,4 +1,22 @@
-# NHL Edge Model: Phase 1 (research backtest), v0.1
+# NHL Edge Model: Phase 1 (research backtest), v0.2
+
+## New in v0.2 (Phase 1b)
+
+| Change | Why |
+|---|---|
+| **In-game snapshots removed.** Any date with a line no pre-game NHL market would post (e.g. +700 or longer, −1000 or shorter, a total outside 4.5–7.5) is dropped, along with the dates between bad dates less than a week apart | ESPN stored live odds for April 9–21, 2024 (LAK +9000). That caused the 0-11 moneyline bets |
+| **Underdog puck-line rules D4 / D5** (+1.5 only, pure EV ≥ 5% / ≥ 10%), plus a no-model baseline (every +1.5 dog) | The first run's puck-line profit came entirely from +1.5 underdogs |
+| **Market + signals model (S1 / S2).** The no-vig close plus back-to-backs, luck (goals − xG, last 20) and missing regulars, with coefficients fit on the fit seasons only | Back-to-backs and luck were near-significant in both periods |
+| **Missing-regulars input:** ice-time share of regular skaters (average ≥ 15% of team events, last 10 games) who aren't in tonight's lineup. Also offered to the goal model | The model's picks moved *away* from the line during the day, which suggests missing injury news |
+| **Rule choice now includes 2020-21** when ESPN lines start late. The goal model still skips it | The fit period was only 2,611 games |
+| **Stricter verdict**, shown in a table for every candidate rule | v0.1 called a tie with the close a PASS |
+| **Live tracker:** this season's bets for every candidate rule | Post-hoc ideas have to prove themselves on new games |
+
+**Verdict rules:** a rule is **PROVEN** if it's profitable in fit *and* validation with a pooled z ≥ 2.5. Rules marked *post-hoc* (D4, D5, S1, S2: ideas found by looking at the first run) also need 50+ profitable live bets. **PROMISING** = both periods profitable with pooled z ≥ 1.5. **PASS** = any PROVEN rule; **BORDERLINE** = only PROMISING ones; **FAIL** = none. Accuracy alone never passes.
+
+**Upgrading from v0.1:** upload the changed files (`scripts/fetch_pbp.py`, `scripts/ratings.py`, `scripts/goalmodel.py`, `scripts/backtest.py`, `scripts/report.py`), add the line `data/hist/lineups_*.parquet` to `.gitignore`, then run **Actions → Phase 1 backtest** again. ESPN lines already saved are reused, so it takes about 10 minutes.
+
+## Phase 1 in brief
 
 Phase 1 answers one question before any website gets built: **does this model know something ESPN's closing line doesn't?** One GitHub Actions run does all of the following:
 
@@ -17,7 +35,7 @@ No API keys or secrets are needed, and nothing costs money.
 | Odds | ESPN only (free). One book's price; no Odds API credits |
 | Markets | Moneyline, puck line ±1.5, totals. Alt lines are priced by the model; the backtest checks their calibration |
 | Sizing | **Every play 1u** |
-| Success test | The anchored model must beat the no-vig ESPN close on log loss, **and** a rule must be profitable in both test periods |
+| Success test | A rule must be **PROVEN**: profitable in both test periods with a pooled z ≥ 2.5 (post-hoc rules also need 50+ profitable live bets). See *Verdict rules* above |
 | Overfitting guard | 6 rules written down before the backtest. Rules are chosen on 2014-15 to 2021-22 and checked on 2022-23 to 2025-26, which is never used to choose anything |
 
 ## Setup (about 10 minutes, then one long run)
@@ -99,6 +117,7 @@ Expected xG for a team = 5v5 xG rate × 5v5 minutes + PP xG rate × expected PP 
 Goals (regulation, no empty-netters) ~ Poisson:
     log λ = b0 + b1·log(expected xG) + b2·log(goals-based expectation) + b3·opp goalie GSAx
           + b4·log(league scoring level) + b5·opponent's expected xG + b6·back-to-back + b7·opp back-to-back
+          + b8·missing regulars
     Inputs beyond the core are kept only if they improve leave-one-season-out accuracy.
 Matchup calibration: win-probability stretch and totals shrink, chosen on real results.
 Score distribution: two Poissons, reshaped so ties (×1.5–1.8) and one-goal games (×1.2–1.4) happen as
@@ -125,7 +144,7 @@ For every rule, the pure model must lean the same way, and there's at most one s
 ## What Phase 1 can't test (Phase 2 tracks these live)
 
 - **Goalie-news lag:** ESPN keeps no timestamps.
-- **Injuries:** the history doesn't know who was out.
+- **Injuries:** the history only knows who actually dressed (the missing-regulars input), not the injury news markets react to during the day.
 - **Alt-line and puck-line prices beyond ±1.5:** ESPN shows one number. Alt lines get a calibration check instead.
 - **Line shopping:** the backtest only has ESPN's one book. In Phase 2 every play shows a "bet at −X or better" price so you can shop by hand.
 
