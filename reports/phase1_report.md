@@ -1,10 +1,10 @@
 # NHL Edge Model: Phase 1b backtest
 
-_Built 2026-12-21 19:36 UTC. Every play is a flat **1u**, graded at ESPN's closing price (how you bet: in the hours before puck drop)._
+_Built 2026-12-21 20:03 UTC. Every play is a flat **1u**, graded at ESPN's closing price (how you bet: in the hours before puck drop)._
 
-## Verdict: ✅ PASS
+## Verdict: 🟡 BORDERLINE
 
-The anchored model is significantly more accurate than the closing moneyline on validation. Proven edge: Puck line ±1.5 R6 (Both: anchored ≥ 3% and pure ≥ 6%).
+The anchored model is significantly more accurate than the closing moneyline on validation. Promising but not proven: Moneyline S1 (Market + signals EV ≥ 2%), pooled +4.8% (z 2.4); Moneyline S2 (Market + signals EV ≥ 4%), pooled +5.3% (z 2.0). These need more live bets.
 
 | Period | Seasons | Used for |
 |---|---|---|
@@ -18,13 +18,13 @@ The anchored model is significantly more accurate than the closing moneyline on 
 
 | Rule | Fit | Validation | Live | Pooled fit + validation | Status |
 |---|---|---|---|---|---|
-| Moneyline R4: Pure EV ≥ 5% | -2.1% ± 3.1 on 1550 (638-912) | +0.5% ± 2.8 on 1608 (760-848) | -15.3% ± 7.6 on 179 (77-102) | -0.8% ± 2.1 (z -0.4) | — no edge |
-| Puck line ±1.5 R6: Both: anchored ≥ 3% and pure ≥ 6% | +8.7% ± 7.5 on 227 (116-111) | +38.4% ± 10.1 on 165 (92-73) | -9.9% ± 27.8 on 18 (7-11) | +21.2% ± 6.1 (z 3.5) | ✅ PROVEN |
-| Puck line ±1.5 D4: Underdog +1.5 only, pure EV ≥ 5% *(post-hoc)* | +3.7% ± 2.6 on 1046 (645-401) | +6.1% ± 3.7 on 571 (354-217) | +12.7% ± 10.3 on 48 (35-13) | +4.6% ± 2.1 (z 2.1) | 🟡 PROMISING |
-| Puck line ±1.5 D5: Underdog +1.5 only, pure EV ≥ 10% *(post-hoc)* | +7.8% ± 4.9 on 374 (219-155) | +25.7% ± 7.7 on 168 (110-58) | +0.4% ± 24.8 on 14 (8-6) | +13.4% ± 4.2 (z 3.2) | 🟡 PROMISING |
-| Totals R4: Pure EV ≥ 5% | -4.4% ± 2.3 on 1755 (824-852-79) | +2.0% ± 2.7 on 1293 (652-610-31) | -15.2% ± 9.6 on 108 (46-62) | -1.7% ± 1.7 (z -0.9) | — no edge |
-| Moneyline S1: Market + signals EV ≥ 2% *(post-hoc)* | +4.4% ± 3.1 on 1221 (635-586) | +5.0% ± 2.6 on 1588 (854-734) | +8.0% ± 8.9 on 161 (83-78) | +4.7% ± 2.0 (z 2.4) | 🟡 PROMISING |
-| Moneyline S2: Market + signals EV ≥ 4% *(post-hoc)* | +5.0% ± 4.1 on 737 (372-365) | +5.3% ± 3.5 on 928 (483-445) | +5.1% ± 12.0 on 100 (47-53) | +5.2% ± 2.7 (z 1.9) | 🟡 PROMISING |
+| Moneyline R4: Pure EV ≥ 5% | -2.1% ± 3.1 on 1550 (638-912) | +0.1% ± 2.8 on 1613 (760-853) | -15.3% ± 7.6 on 179 (77-102) | -1.0% ± 2.1 (z -0.5) | — no edge |
+| Puck line ±1.5 R4: Pure EV ≥ 5% | -0.1% ± 2.6 on 1357 (742-615) | -0.2% ± 3.0 on 1361 (656-705) | +5.1% ± 8.9 on 172 (84-88) | -0.2% ± 2.0 (z -0.1) | — no edge |
+| Puck line ±1.5 D4: Underdog +1.5 only, pure EV ≥ 5% *(post-hoc)* | +2.1% ± 2.6 on 1026 (628-398) | +1.8% ± 3.5 on 554 (340-214) | +12.7% ± 10.3 on 48 (35-13) | +2.0% ± 2.1 (z 1.0) | — no edge |
+| Puck line ±1.5 D5: Underdog +1.5 only, pure EV ≥ 10% *(post-hoc)* | +3.4% ± 4.8 on 363 (209-154) | +11.8% ± 7.1 on 153 (97-56) | +0.4% ± 24.8 on 14 (8-6) | +5.9% ± 4.0 (z 1.5) | — no edge |
+| Totals R4: Pure EV ≥ 5% | -4.4% ± 2.3 on 1755 (824-852-79) | +1.9% ± 2.7 on 1296 (653-612-31) | -15.2% ± 9.6 on 108 (46-62) | -1.7% ± 1.7 (z -1.0) | — no edge |
+| Moneyline S1: Market + signals EV ≥ 2% *(post-hoc)* | +4.4% ± 3.1 on 1221 (635-586) | +5.1% ± 2.6 on 1594 (858-736) | +8.0% ± 8.9 on 161 (83-78) | +4.8% ± 2.0 (z 2.4) | 🟡 PROMISING |
+| Moneyline S2: Market + signals EV ≥ 4% *(post-hoc)* | +5.0% ± 4.1 on 737 (372-365) | +5.5% ± 3.5 on 932 (486-446) | +5.1% ± 12.0 on 100 (47-53) | +5.3% ± 2.7 (z 2.0) | 🟡 PROMISING |
 
 ## 1. Accuracy vs. the closing line
 
@@ -33,14 +33,14 @@ Lower log loss = better predictions. **w** is how much weight the best blend put
 | Market | Period | Games | Close | Model | Anchored | Anchored − close (95% CI) | w |
 |---|---|---|---|---|---|---|---|
 | Moneyline | fit | 3,562 | 0.6593 | 0.6638 | 0.6593 | -0.0000 (-0.0003 to +0.0002) | 0.08 ± 0.17 |
-| Moneyline | valid | 5,494 | 0.6630 | 0.6641 | 0.6628 | -0.0002 (-0.0004 to -0.0000) | 0.37 ± 0.15 |
+| Moneyline | valid | 5,510 | 0.6630 | 0.6642 | 0.6628 | -0.0002 (-0.0004 to -0.0000) | 0.36 ± 0.15 |
 | Moneyline | live | 584 | 0.6517 | 0.6583 | 0.6519 | +0.0002 (-0.0004 to +0.0007) |  |
-| Puck line ±1.5 | fit | 3,562 | 0.6569 | 0.6590 | 0.6561 | -0.0009 (-0.0022 to +0.0006) | 0.35 ± 0.14 |
-| Puck line ±1.5 | valid | 5,491 | 0.6538 | 0.6547 | 0.6530 | -0.0008 (-0.0018 to +0.0001) | 0.41 ± 0.13 |
-| Puck line ±1.5 | live | 584 | 0.6499 | 0.6508 | 0.6492 | -0.0006 (-0.0029 to +0.0021) |  |
+| Puck line ±1.5 | fit | 3,466 | 0.6577 | 0.6613 | 0.6575 | -0.0003 (-0.0010 to +0.0005) | 0.21 ± 0.15 |
+| Puck line ±1.5 | valid | 5,429 | 0.6540 | 0.6565 | 0.6539 | -0.0001 (-0.0006 to +0.0003) | 0.19 ± 0.15 |
+| Puck line ±1.5 | live | 578 | 0.6470 | 0.6472 | 0.6464 | -0.0006 (-0.0021 to +0.0009) |  |
 | Totals | fit | 3,392 | 0.6912 | 0.6994 | 0.6912 | -0.0000 (-0.0000 to -0.0000) | -0.05 ± 0.14 |
-| Totals | valid | 5,389 | 0.6915 | 0.6935 | 0.6915 | -0.0000 (-0.0000 to -0.0000) | 0.22 ± 0.16 |
-| Totals | live | 584 | 0.6922 | 0.6983 | 0.6922 | +0.0000 (-0.0000 to +0.0000) |  |
+| Totals | valid | 5,405 | 0.6914 | 0.6933 | 0.6914 | -0.0000 (-0.0000 to -0.0000) | 0.22 ± 0.16 |
+| Totals | live | 584 | 0.6922 | 0.6983 | 0.6922 | +0.0000 (+0.0000 to +0.0000) |  |
 
 ## 2. Edge rules (flat 1u, closing price)
 
@@ -53,23 +53,23 @@ Six rules were written down before the backtest. EV = expected profit per 1u. **
 | R1 Anchored EV ≥ 2% | 0 bets | — | 0 bets | — | 0 bets | — |
 | R2 Anchored EV ≥ 4% | 0 bets | — | 0 bets | — | 0 bets | — |
 | R3 Anchored EV ≥ 6% | 0 bets | — | 0 bets | — | 0 bets | — |
-| R4 ⭐ Pure EV ≥ 5% | 1550 (638-912) | -2.1% ± 3.1 | 1608 (760-848) | +0.5% ± 2.8 | 179 (77-102) | -15.3% ± 7.6 |
-| R5 Pure EV ≥ 10% | 871 (331-540) | -2.1% ± 4.4 | 650 (298-352) | +7.1% ± 4.8 | 63 (31-32) | +7.5% ± 14.5 |
+| R4 ⭐ Pure EV ≥ 5% | 1550 (638-912) | -2.1% ± 3.1 | 1613 (760-853) | +0.1% ± 2.8 | 179 (77-102) | -15.3% ± 7.6 |
+| R5 Pure EV ≥ 10% | 871 (331-540) | -2.1% ± 4.4 | 652 (298-354) | +6.7% ± 4.8 | 63 (31-32) | +7.5% ± 14.5 |
 | R6 Both: anchored ≥ 3% and pure ≥ 6% | 0 bets | — | 0 bets | — | 0 bets | — |
 
-### Puck line ±1.5: 🟢 ON (pick: R6)
+### Puck line ±1.5: ⚪ OFF (pick: R4)
 
 | Rule | Fit bets | Fit ROI | Validation bets | Validation ROI | Live bets | Live ROI |
 |---|---|---|---|---|---|---|
-| R1 Anchored EV ≥ 2% | 399 (199-200) | +1.2% ± 5.4 | 301 (148-153) | +17.2% ± 7.2 | 41 (18-23) | +7.7% ± 20.2 |
-| R2 Anchored EV ≥ 4% | 126 (59-67) | +8.0% ± 10.9 | 90 (50-40) | +41.7% ± 14.1 | 7 (4-3) | +32.6% ± 47.2 |
-| R3 Anchored EV ≥ 6% | 48 (24-24) | +29.5% ± 19.6 | 30 (18-12) | +75.8% ± 27.3 | 3 (2-1) | +57.3% ± 78.7 |
-| R4 Pure EV ≥ 5% | 1389 (762-627) | +1.0% ± 2.6 | 1384 (669-715) | +0.9% ± 3.0 | 173 (84-89) | +4.5% ± 8.8 |
-| R5 Pure EV ≥ 10% | 536 (270-266) | +1.8% ± 4.7 | 542 (253-289) | +7.5% ± 5.2 | 84 (29-55) | -18.0% ± 12.9 |
-| R6 ⭐ Both: anchored ≥ 3% and pure ≥ 6% | 227 (116-111) | +8.7% ± 7.5 | 165 (92-73) | +38.4% ± 10.1 | 18 (7-11) | -9.9% ± 27.8 |
-| D4 Underdog +1.5 only, pure EV ≥ 5% *(Phase 1b)* | 1046 (645-401) | +3.7% ± 2.6 | 571 (354-217) | +6.1% ± 3.7 | 48 (35-13) | +12.7% ± 10.3 |
-| D5 Underdog +1.5 only, pure EV ≥ 10% *(Phase 1b)* | 374 (219-155) | +7.8% ± 4.9 | 168 (110-58) | +25.7% ± 7.7 | 14 (8-6) | +0.4% ± 24.8 |
-| Baseline: every +1.5 underdog, no model | 3562 (2212-1350) | -2.3% ± 1.3 | 5473 (3417-2056) | -2.5% ± 1.0 | 583 (359-224) | -6.0% ± 3.1 |
+| R1 Anchored EV ≥ 2% | 43 (18-25) | -4.5% ± 18.0 | 14 (5-9) | -6.0% ± 35.9 | 2 (2-0) | +136.0% |
+| R2 Anchored EV ≥ 4% | 5 (0-5) | -100.0% | 4 (1-3) | -18.8% ± 81.2 | 0 bets | — |
+| R3 Anchored EV ≥ 6% | 0 bets | — | 1 (0-1) | -100.0% | 0 bets | — |
+| R4 ⭐ Pure EV ≥ 5% | 1357 (742-615) | -0.1% ± 2.6 | 1361 (656-705) | -0.2% ± 3.0 | 172 (84-88) | +5.1% ± 8.9 |
+| R5 Pure EV ≥ 10% | 520 (260-260) | -0.4% ± 4.6 | 523 (241-282) | +4.3% ± 5.2 | 84 (29-55) | -18.0% ± 12.9 |
+| R6 Both: anchored ≥ 3% and pure ≥ 6% | 19 (7-12) | -10.0% ± 28.0 | 7 (2-5) | -9.3% ± 58.6 | 0 bets | — |
+| D4 Underdog +1.5 only, pure EV ≥ 5% *(Phase 1b)* | 1026 (628-398) | +2.1% ± 2.6 | 554 (340-214) | +1.8% ± 3.5 | 48 (35-13) | +12.7% ± 10.3 |
+| D5 Underdog +1.5 only, pure EV ≥ 10% *(Phase 1b)* | 363 (209-154) | +3.4% ± 4.8 | 153 (97-56) | +11.8% ± 7.1 | 14 (8-6) | +0.4% ± 24.8 |
+| Baseline: every +1.5 underdog, no model | 3466 (2139-1327) | -2.9% ± 1.3 | 5411 (3365-2046) | -3.1% ± 1.0 | 577 (357-220) | -5.5% ± 3.1 |
 
 ### Totals: ⚪ OFF (pick: R4)
 
@@ -78,8 +78,8 @@ Six rules were written down before the backtest. EV = expected profit per 1u. **
 | R1 Anchored EV ≥ 2% | 0 bets | — | 0 bets | — | 0 bets | — |
 | R2 Anchored EV ≥ 4% | 0 bets | — | 0 bets | — | 0 bets | — |
 | R3 Anchored EV ≥ 6% | 0 bets | — | 0 bets | — | 0 bets | — |
-| R4 ⭐ Pure EV ≥ 5% | 1755 (824-852-79) | -4.4% ± 2.3 | 1293 (652-610-31) | +2.0% ± 2.7 | 108 (46-62) | -15.2% ± 9.6 |
-| R5 Pure EV ≥ 10% | 708 (326-346-36) | -4.4% ± 3.6 | 430 (224-197-9) | +6.9% ± 4.8 | 30 (13-17) | -12.8% ± 18.6 |
+| R4 ⭐ Pure EV ≥ 5% | 1755 (824-852-79) | -4.4% ± 2.3 | 1296 (653-612-31) | +1.9% ± 2.7 | 108 (46-62) | -15.2% ± 9.6 |
+| R5 Pure EV ≥ 10% | 708 (326-346-36) | -4.4% ± 3.6 | 431 (224-198-9) | +6.7% ± 4.8 | 30 (13-17) | -12.8% ± 18.6 |
 | R6 Both: anchored ≥ 3% and pure ≥ 6% | 0 bets | — | 0 bets | — | 0 bets | — |
 
 ### Moneyline: market + signals model *(Phase 1b)*
@@ -88,14 +88,14 @@ Starts from the no-vig closing line and adds three signals. Coefficients are fit
 
 | Signal | Fit β ± SE | Validation β ± SE |
 |---|---|---|
-| Back-to-back (away minus home) | +0.175 ± 0.084 | +0.145 ± 0.064 |
+| Back-to-back (away minus home) | +0.175 ± 0.084 | +0.148 ± 0.064 |
 | Luck, last 20 (home minus away, per 10 goals) | -0.056 ± 0.028 | -0.051 ± 0.022 |
-| Missing regulars (away minus home, ice-time share) | +0.256 ± 0.094 | +0.070 ± 0.081 |
+| Missing regulars (away minus home, ice-time share) | +0.256 ± 0.094 | +0.072 ± 0.081 |
 
 | Rule | Fit bets | Fit ROI | Validation bets | Validation ROI | Live bets | Live ROI |
 |---|---|---|---|---|---|---|
-| S1 Market + signals EV ≥ 2% | 1221 (635-586) | +4.4% ± 3.1 | 1588 (854-734) | +5.0% ± 2.6 | 161 (83-78) | +8.0% ± 8.9 |
-| S2 Market + signals EV ≥ 4% | 737 (372-365) | +5.0% ± 4.1 | 928 (483-445) | +5.3% ± 3.5 | 100 (47-53) | +5.1% ± 12.0 |
+| S1 Market + signals EV ≥ 2% | 1221 (635-586) | +4.4% ± 3.1 | 1594 (858-736) | +5.1% ± 2.6 | 161 (83-78) | +8.0% ± 8.9 |
+| S2 Market + signals EV ≥ 4% | 737 (372-365) | +5.0% ± 4.1 | 932 (486-446) | +5.5% ± 3.5 | 100 (47-53) | +5.1% ± 12.0 |
 
 ## Live tracker: this season's bets for each rule in the verdict table
 
@@ -114,20 +114,20 @@ Starts from the no-vig closing line and adds three signals. Coefficients are fit
 | 2026-12-20 | PHI @ BOS | PHI | -102 | W | +0.98 |
 | 2026-12-20 | TBL @ DET | TBL | -105 | L | -1.00 |
 
-**Puck line ±1.5 R6 (Both: anchored ≥ 3% and pure ≥ 6%)**: 18 (7-11), ROI -9.9% ± 27.8
+**Puck line ±1.5 R4 (Pure EV ≥ 5%)**: 172 (84-88), ROI +5.1% ± 8.9
 
 | Date | Game | Bet | Price | Result | Units |
 |---|---|---|---|---|---|
-| 2026-11-03 | CAR @ NSH | CAR -1.5 | +124 | L | -1.00 |
-| 2026-11-04 | SJS @ LAK | LAK -1.5 | +154 | W | +1.54 |
-| 2026-11-15 | NSH @ SJS | NSH -1.5 | +142 | L | -1.00 |
-| 2026-11-23 | MIN @ SJS | MIN -1.5 | +136 | W | +1.36 |
-| 2026-11-25 | NJD @ CBJ | NJD -1.5 | +170 | L | -1.00 |
-| 2026-11-27 | VGK @ SJS | VGK -1.5 | +114 | L | -1.00 |
-| 2026-12-07 | CBJ @ TBL | TBL -1.5 | +190 | L | -1.00 |
-| 2026-12-09 | SJS @ LAK | LAK -1.5 | +136 | W | +1.36 |
-| 2026-12-11 | LAK @ SJS | LAK -1.5 | +190 | L | -1.00 |
+| 2026-12-15 | TOR @ MIN | MIN -1.5 | +145 | L | -1.00 |
+| 2026-12-15 | CAR @ CBJ | CAR -1.5 | -112 | W | +0.89 |
+| 2026-12-15 | WPG @ STL | STL -1.5 | +210 | L | -1.00 |
+| 2026-12-17 | CAR @ UTA | CAR -1.5 | +130 | L | -1.00 |
+| 2026-12-17 | SEA @ CBJ | SEA +1.5 | -148 | W | +0.68 |
+| 2026-12-17 | STL @ BOS | STL +1.5 | -205 | W | +0.49 |
+| 2026-12-18 | CAR @ COL | CAR -1.5 | +195 | L | -1.00 |
 | 2026-12-19 | TBL @ TOR | TBL -1.5 | +185 | W | +1.85 |
+| 2026-12-20 | SEA @ COL | SEA +1.5 | +130 | W | +1.30 |
+| 2026-12-20 | PHI @ BOS | PHI +1.5 | -250 | W | +0.40 |
 
 **Puck line ±1.5 D4 (Underdog +1.5 only, pure EV ≥ 5%)**: 48 (35-13), ROI +12.7% ± 10.3
 
@@ -210,12 +210,12 @@ Each idea is tested as: does it predict results *after* accounting for the closi
 
 | Idea | What's measured | Fit β (z) | Validation β (z) | Holds? |
 |---|---|---|---|---|
-| Luck regression | Home minus away (goals − xG) differential, last 20 games, per 10 goals. Negative = the market overrates teams on a lucky run. | -0.047 (-1.7) | -0.049 (-2.3) | — |
-| Back-to-backs | Away team on a back-to-back minus home team on one. Positive = the market underrates fatigue. | +0.183 (+2.2) | +0.144 (+2.3) | ✅ |
-| Backup goalies | Away backup starting minus home backup starting. Positive = the market underrates the backup drop-off. | +0.003 (+0.1) | -0.042 (-1.0) | — |
-| Missing regulars | Away minus home ice-time share of regulars out tonight (1.0 ≈ two to three regulars). Positive = the market underrates missing players. | +0.240 (+2.6) | +0.058 (+0.7) | — |
-| Favorite/underdog pricing | Calibration of the close itself (log-odds). Negative = favorites are overpriced and underdogs are value. | +0.111 (+1.5) | +0.023 (+0.4) | — |
-| Model edge (pure) | Model log-odds minus market. Positive = the model adds information. | +0.075 (+0.5) | +0.370 (+2.5) | — |
+| Luck regression | Home minus away (goals − xG) differential, last 20 games, per 10 goals. Negative = the market overrates teams on a lucky run. | -0.047 (-1.7) | -0.048 (-2.2) | — |
+| Back-to-backs | Away team on a back-to-back minus home team on one. Positive = the market underrates fatigue. | +0.183 (+2.2) | +0.147 (+2.3) | ✅ |
+| Backup goalies | Away backup starting minus home backup starting. Positive = the market underrates the backup drop-off. | +0.003 (+0.1) | -0.044 (-1.1) | — |
+| Missing regulars | Away minus home ice-time share of regulars out tonight (1.0 ≈ two to three regulars). Positive = the market underrates missing players. | +0.240 (+2.6) | +0.061 (+0.8) | — |
+| Favorite/underdog pricing | Calibration of the close itself (log-odds). Negative = favorites are overpriced and underdogs are value. | +0.111 (+1.5) | +0.024 (+0.4) | — |
+| Model edge (pure) | Model log-odds minus market. Positive = the model adds information. | +0.075 (+0.5) | +0.358 (+2.5) | — |
 
 **Goalie-news lag** can't be backtested (ESPN keeps no timestamps). Phase 2 tracks it live: every play logs the price when the starter is confirmed vs. the close.
 
@@ -223,7 +223,7 @@ Each idea is tested as: does it predict results *after* accounting for the closi
 
 | Market | Plays with an opening line | Close moved toward the play | Avg move |
 |---|---|---|---|
-| Moneyline | 1,393 | 31% | -1.02 pts of win prob |
+| Moneyline | 1,398 | 31% | -1.02 pts of win prob |
 
 Above 50% means the market moves toward the model during the day: a sign the edge is real. It also says whether betting earlier would pay (you currently bet late).
 
@@ -255,8 +255,8 @@ Regulation goals (no empty-netters) for each team ~ Poisson, log link:
 | `log_gexp` | +0.4175 |
 | `log_league` | +0.3688 |
 | `opp_log_xexp` | -0.2109 |
-| `b2b` | -0.0479 |
-| `miss` | -0.0637 |
+| `b2b` | -0.0478 |
+| `miss` | -0.0636 |
 | `opp_b2b` | +0.0409 |
 
 Forward selection (kept if mean deviance drops ≥ 0.0002, leave-one-season-out on fit seasons):
@@ -276,22 +276,22 @@ xG model: AUC 0.735–0.759 by season (public models: ~0.75–0.78).
 
 ## 7. Data health
 
-| Season | Games | ESPN moneyline | Puck line | Total | Opening ML | Dropped (in-game snapshot) | Book |
-|---|---|---|---|---|---|---|---|
-| 2013-14 | 1,323 | 0% | 0% | 0% | 0% | 0 | — |
-| 2014-15 | 1,319 | 0% | 0% | 0% | 0% | 0 | — |
-| 2015-16 | 1,321 | 0% | 0% | 0% | 0% | 0 | — |
-| 2016-17 | 1,317 | 0% | 0% | 0% | 0% | 0 | — |
-| 2017-18 | 1,355 | 0% | 0% | 0% | 0% | 0 | — |
-| 2018-19 | 1,358 | 1% | 1% | 1% | 0% | 0 | Caesar's |
-| 2019-20 | 1,212 | 100% | 100% | 100% | 0% | 0 | CG Technology |
-| 2020-21 | 952 | 100% | 100% | 100% | 0% | 0 | Caesars |
-| 2021-22 | 1,401 | 100% | 100% | 100% | 0% | 0 | Caesars Sportsbook |
-| 2022-23 | 1,400 | 100% | 100% | 100% | 0% | 0 | Caesars Sportsbook |
-| 2023-24 | 1,400 | 94% | 94% | 94% | 93% | 80 | BetfairSportsbook |
-| 2024-25 | 1,398 | 100% | 100% | 100% | 100% | 0 | ESPN BET |
-| 2025-26 | 1,394 | 99% | 99% | 99% | 99% | 16 | Draft Kings |
-| 2026-27 | 584 | 100% | 100% | 100% | 100% | 0 | Draft Kings |
+| Season | Games | ESPN moneyline | Puck line | Total | Opening ML | Dropped (in-game snapshot) | Puck line side fixed | Book |
+|---|---|---|---|---|---|---|---|---|
+| 2013-14 | 1,323 | 0% | 0% | 0% | 0% | 0 | 0 | — |
+| 2014-15 | 1,319 | 0% | 0% | 0% | 0% | 0 | 0 | — |
+| 2015-16 | 1,321 | 0% | 0% | 0% | 0% | 0 | 0 | — |
+| 2016-17 | 1,317 | 0% | 0% | 0% | 0% | 0 | 0 | — |
+| 2017-18 | 1,355 | 0% | 0% | 0% | 0% | 0 | 0 | — |
+| 2018-19 | 1,358 | 1% | 1% | 1% | 0% | 0 | 0 | Caesar's |
+| 2019-20 | 1,212 | 100% | 98% | 100% | 0% | 0 | 25 | CG Technology |
+| 2020-21 | 952 | 100% | 97% | 100% | 0% | 0 | 29 | Caesars |
+| 2021-22 | 1,401 | 100% | 97% | 100% | 0% | 0 | 43 | Caesars Sportsbook |
+| 2022-23 | 1,400 | 100% | 97% | 100% | 0% | 0 | 43 | Caesars Sportsbook |
+| 2023-24 | 1,400 | 94% | 93% | 94% | 93% | 80 | 11 | BetfairSportsbook |
+| 2024-25 | 1,398 | 100% | 99% | 100% | 100% | 0 | 9 | ESPN BET |
+| 2025-26 | 1,394 | 100% | 98% | 100% | 100% | 0 | 21 | Draft Kings |
+| 2026-27 | 584 | 100% | 99% | 100% | 100% | 0 | 6 | Draft Kings |
 
 Every graded bet is in `reports/backtest_bets.csv.gz` (open it in Excel or Google Sheets).
 
