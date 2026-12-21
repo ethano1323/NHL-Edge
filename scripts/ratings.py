@@ -243,6 +243,31 @@ def backup_flag(tg: pd.DataFrame, n: int = 20) -> pd.Series:
     return pd.Series(out, index=tg.index)
 
 
+def missing_regulars(tg: pd.DataFrame, seasons, window: int = 10, regular: float = 0.15) -> pd.Series:
+    """Ice time lost tonight: sum of the average event share (last `window` games, this season) of
+    regular skaters (avg share >= `regular`) who are NOT in tonight's lineup. One top-pair defenseman
+    is about 0.40; a third-line forward about 0.20. Long injuries fade out as their average drops."""
+    lu = pd.concat([pd.read_parquet(HIST / f"lineups_{y}.parquet") for y in seasons
+                    if (HIST / f"lineups_{y}.parquet").exists()], ignore_index=True)
+    if lu.empty:
+        return pd.Series(0.0, index=tg.index)
+    by_game = {k: dict(zip(g.player, g.share)) for k, g in lu.groupby(["game_id", "is_home"])}
+    out = np.zeros(len(tg))
+    for (team, season), grp in tg.groupby(["team", "season"], sort=False):
+        hist = []                                  # list of {player: share} for previous games
+        for i, gid, home in zip(grp.index, grp.game_id.values, grp.is_home.values):
+            tonight = by_game.get((gid, int(home)))
+            if tonight is None:
+                continue
+            if len(hist) >= 3:
+                recent = hist[-window:]
+                players = set().union(*recent)
+                avg = {p: sum(h.get(p, 0.0) for h in recent) / len(recent) for p in players}
+                out[tg.index.get_loc(i)] = sum(a for p, a in avg.items() if a >= regular and p not in tonight)
+            hist.append(tonight)
+    return pd.Series(out, index=tg.index)
+
+
 def run(seasons: list[int]) -> pd.DataFrame:
     games = pd.concat([pd.read_parquet(HIST / f"games_{y}.parquet") for y in seasons], ignore_index=True)
     shots = pd.concat([pd.read_parquet(HIST / f"shots_{y}.parquet") for y in seasons], ignore_index=True)
@@ -256,6 +281,7 @@ def run(seasons: list[int]) -> pd.DataFrame:
     tg["rest"] = rest_days(tg)
     tg["luck20"] = rolling_luck(tg)
     tg["backup"] = backup_flag(tg)
+    tg["miss"] = missing_regulars(tg, seasons)
     # league-average minutes at each strength, from games before this season (structural constants)
     gm = games.assign(other=games.toi_evo / 60)
     lg_min = {y: (gm[gm.season < y].toi_ev5.mean() / 60 if (gm.season < y).any() else 47.5,
@@ -275,6 +301,7 @@ def run(seasons: list[int]) -> pd.DataFrame:
             f"{pre}_xexp": x5 * m5 / 60 + ppr * ppm / 60 + other_rate * mo,
             f"{pre}_gexp": gl * (m5 + 2 * ppm + mo) / 60,
             f"{pre}_rest": df.rest.values, f"{pre}_luck20": df.luck20.values, f"{pre}_backup": df.backup.values,
+            f"{pre}_miss": df.miss.values,
         }).set_index(df.game_id.values)
 
     H = team_cols(tg[tg.is_home == 1], "h")

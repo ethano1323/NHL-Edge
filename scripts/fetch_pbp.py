@@ -7,6 +7,8 @@ Writes:
   data/hist/games_<season>.parquet   one row per game: teams, scores, OT/SO, empty-net goals,
                                      starting goalies, time at each strength
   data/hist/shots_<season>.parquet   one row per unblocked shot attempt with xG features
+  data/hist/lineups_<season>.parquet one row per skater per game: share of the team's events on ice
+                                     (an ice-time proxy, used to spot missing regulars)
 """
 from __future__ import annotations
 
@@ -25,7 +27,7 @@ COLS = ["game_id", "game_date", "season_type", "home_abbr", "away_abbr", "event_
         "secondary_type", "period", "period_type", "game_seconds", "event_team_type",
         "home_skaters", "away_skaters", "home_goalie_id", "away_goalie_id", "event_goalie_id",
         "event_player_1_id", "empty_net", "extra_attacker", "x", "y", "shot_distance", "shot_angle",
-        "home_score", "away_score"]
+        "home_score", "away_score"] + [f"{s}_on_{i}_id" for s in ("home", "away") for i in range(1, 8)]
 SHOT_EVENTS = {"SHOT", "MISSED_SHOT", "GOAL"}
 PLAY_EVENTS_EXCLUDE = {"CHANGE"}
 
@@ -45,8 +47,29 @@ def download(season: int, dest: Path) -> Path:
     stop(f"could not download play-by-play for {season} from GitHub ({url})")
 
 
-def build(season: int, src: Path) -> tuple[pd.DataFrame, pd.DataFrame]:
-    d = pd.read_parquet(src, columns=[c for c in COLS])
+def lineups(d: pd.DataFrame, keep_games) -> pd.DataFrame:
+    """Skaters who played and their share of the team's on-ice events (goalies aren't in these columns)."""
+    ev = d[d.period_type != "SHOOTOUT"]
+    parts = []
+    for side, flag in (("home", 1), ("away", 0)):
+        cols = [f"{side}_on_{i}_id" for i in range(1, 8) if f"{side}_on_{i}_id" in ev]
+        long = ev[["game_id"] + cols].melt(id_vars="game_id", value_name="player").dropna(subset=["player"])
+        cnt = long.groupby(["game_id", "player"]).size().rename("n").reset_index()
+        tot = ev.groupby("game_id").size().rename("team_n")
+        cnt = cnt.merge(tot, on="game_id")
+        cnt["share"] = cnt.n / cnt.team_n
+        cnt["is_home"] = flag
+        parts.append(cnt[["game_id", "is_home", "player", "share"]])
+    out = pd.concat(parts, ignore_index=True)
+    out = out[out.game_id.isin(keep_games) & (out.share >= 0.02)]
+    out["player"] = out.player.astype("int64")
+    return out
+
+
+def build(season: int, src: Path) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    import pyarrow.parquet as pq
+    have = set(pq.ParquetFile(src).schema.names)
+    d = pd.read_parquet(src, columns=[c for c in COLS if c in have])
     d = d[d.game_id.notna() & ~d.event_type.isin(PLAY_EVENTS_EXCLUDE)].copy()
     if d.empty:
         stop(f"season {season}: play-by-play file has no events")
@@ -144,23 +167,26 @@ def build(season: int, src: Path) -> tuple[pd.DataFrame, pd.DataFrame]:
     })
     out = out[out.dist.notna()]
     out["season"] = season
+    lu = lineups(d, set(g.index))
     g = g.reset_index()
     g["season"] = season
-    return g, out
+    return g, out, lu
 
 
 def run(season: int, force: bool = False) -> None:
     gpath, spath = HIST / f"games_{season}.parquet", HIST / f"shots_{season}.parquet"
-    if gpath.exists() and spath.exists() and not force and season != current_season():
+    lpath = HIST / f"lineups_{season}.parquet"
+    if gpath.exists() and spath.exists() and lpath.exists() and not force and season != current_season():
         log(f"{season}: already built, skipping")
         return
     with tempfile.TemporaryDirectory() as td:
         src = download(season, Path(td) / "pbp.parquet")
-        g, s = build(season, src)
+        g, s, lu = build(season, src)
     if len(g) < 50 and season != current_season():
         stop(f"season {season}: only {len(g)} finished games in the play-by-play file")
     g.to_parquet(gpath, index=False)
     s.to_parquet(spath, index=False)
+    lu.to_parquet(lpath, index=False)
     log(f"{season}: {len(g):,} games, {len(s):,} unblocked shots "
         f"({(g.went_ot.mean() * 100):.1f}% to OT, {g.h_reg_en.sum() + g.a_reg_en.sum()} empty-net goals)")
 

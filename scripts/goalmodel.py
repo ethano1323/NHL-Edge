@@ -27,7 +27,7 @@ G = 13                       # 0..12 base goals per team
 MARGINS = np.arange(-16, 17)
 TOTALS = np.arange(0, 33)
 CORE = ["log_xexp", "opp_gsax", "home"]
-CANDIDATES = ["log_league", "log_gexp", "opp_log_xexp", "opp_log_gexp", "b2b", "opp_b2b", "opp_g_new", "playoff"]
+CANDIDATES = ["log_league", "log_gexp", "opp_log_xexp", "opp_log_gexp", "miss", "opp_miss", "b2b", "opp_b2b", "opp_g_new", "playoff"]
 MIN_GAIN = 0.0002            # mean Poisson deviance a candidate must cut to be kept
 
 
@@ -54,6 +54,7 @@ def fit_rows(f: pd.DataFrame) -> pd.DataFrame:
             "opp_g_new": (f[f"{op}_g_exp"].fillna(0) < np.log1p(1500)).astype(float),
             "playoff": (f.season_type == "P").astype(float),
             "log_league": lg,
+            "miss": f[f"{pre}_miss"].fillna(0), "opp_miss": f[f"{op}_miss"].fillna(0),
         })
         rows.append(r)
     return pd.concat(rows, ignore_index=True)
@@ -306,7 +307,7 @@ def run() -> pd.DataFrame:
     log(f"matchup calibration (all fit seasons): stretch {calib['other'][0]:+.2f}, total shrink {calib['other'][1]:.2f}")
     out = f[["game_id", "season", "season_type", "game_date", "home", "away", "h_final", "a_final",
              "h_reg", "a_reg", "h_reg_en", "a_reg_en", "went_ot", "home_win",
-             "h_luck20", "a_luck20", "h_rest", "a_rest", "h_backup", "a_backup"]].copy()
+             "h_luck20", "a_luck20", "h_rest", "a_rest", "h_backup", "a_backup", "h_miss", "a_miss"]].copy()
     out["lam_h"], out["lam_a"] = lam_h, lam_a
     margs, tots, struct = [], [], {}
     out["p_reg_tie"] = np.nan

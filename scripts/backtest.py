@@ -32,8 +32,21 @@ RULES = {
     "R5": {"label": "Pure EV ≥ 10%", "anc": None, "pure": 0.10},
     "R6": {"label": "Both: anchored ≥ 3% and pure ≥ 6%", "anc": 0.03, "pure": 0.06},
 }
+# Phase 1b additions (written down Dec 21, 2026, before re-running). Both ideas came from looking at
+# the first run's results, so they count as "post-hoc": they can only reach PROVEN by also winning live.
+PL_DOG_RULES = {
+    "D4": {"label": "Underdog +1.5 only, pure EV ≥ 5%", "anc": None, "pure": 0.05, "plus_only": True},
+    "D5": {"label": "Underdog +1.5 only, pure EV ≥ 10%", "anc": None, "pure": 0.10, "plus_only": True},
+}
+SIGNAL_RULES = {
+    "S1": {"label": "Market + signals EV ≥ 2%", "ev": 0.02},
+    "S2": {"label": "Market + signals EV ≥ 4%", "ev": 0.04},
+}
+SIGNALS = [("b2b", "Back-to-back (away minus home)"), ("luck", "Luck, last 20 (home minus away, per 10 goals)"),
+           ("miss", "Missing regulars (away minus home, ice-time share)")]
 MARKETS = {"ml": "Moneyline", "pl": "Puck line ±1.5", "tot": "Totals"}
 MIN_BETS = 150
+PROVEN_Z, PROMISING_Z, LIVE_MIN = 2.5, 1.5, 50
 
 
 # ---------------- assemble sides ----------------
@@ -48,7 +61,47 @@ def load(seasons) -> pd.DataFrame:
               "tot_line", "over", "under", "tot_line_open"]:
         if c in o:
             o[c] = pd.to_numeric(o[c], errors="coerce")
-    return p.merge(o, on="game_id", how="left")
+    df = p.merge(o, on="game_id", how="left")
+    return drop_live_snapshots(df)
+
+
+ODDS_COLS = ["ml_h", "ml_a", "ml_h_open", "ml_a_open", "pl_line_h", "pl_h", "pl_a", "tot_line", "over", "under",
+             "tot_line_open"]
+
+
+def drop_live_snapshots(df: pd.DataFrame) -> pd.DataFrame:
+    """ESPN sometimes stored IN-GAME odds as the line (e.g. April 9-21, 2024: LAK +9000).
+    A pre-game NHL line never looks like that, so any date with one is treated as a bad snapshot,
+    together with every date between bad dates that are within a week of each other."""
+    df = df.copy()
+    df["odds_dropped"] = False
+    if "ml_h" not in df:
+        return df
+    ml_hi = df[["ml_h", "ml_a"]].max(axis=1)
+    ml_lo = df[["ml_h", "ml_a"]].min(axis=1)
+    pl_bad = (df[["pl_h", "pl_a"]].abs().max(axis=1) > 600) if "pl_h" in df else False
+    tot_bad = ((df.tot_line < 4.5) | (df.tot_line > 7.5)) if "tot_line" in df else False
+    live = (ml_hi >= 700) | (ml_lo <= -1000) | pl_bad | tot_bad
+    dates = pd.to_datetime(df.game_date)
+    bad = np.sort(dates[live.fillna(False)].unique())
+    drop = pd.Series(False, index=df.index)
+    if len(bad):
+        start = prev = pd.Timestamp(bad[0])
+        spans = []
+        for d in map(pd.Timestamp, bad[1:]):
+            if (d - prev).days > 7:
+                spans.append((start, prev))
+                start = d
+            prev = d
+        spans.append((start, prev))
+        for a, b in spans:
+            drop |= (dates >= a) & (dates <= b)
+    df.loc[drop, [c for c in ODDS_COLS if c in df]] = np.nan
+    df.loc[drop, "odds_dropped"] = True
+    if drop.any():
+        log(f"dropped ESPN lines on {dates[drop].dt.date.nunique()} dates ({int(drop.sum())} games) "
+            "that look like in-game snapshots")
+    return df
 
 
 def market_frame(df: pd.DataFrame, mkt: str) -> pd.DataFrame:
@@ -178,6 +231,8 @@ def apply_rule(f: pd.DataFrame, rule: dict) -> pd.DataFrame:
         # pure model must lean the same way as the bet
         lean = (f.p_model_c.values - f.p_mkt_a.values) * (1 if side == "a" else -1)
         ok &= lean > 0
+        if rule.get("plus_only"):
+            ok &= f[f"side_{side}"].astype(str).str.contains(r"\+1\.5").values
         b = f[ok].copy()
         b["side"] = b[f"side_{side}"]
         b["price"] = b[f"price_{side}"]
@@ -227,7 +282,8 @@ def offset_test(y, base_logit, x):
 
 
 def hypotheses(ml: pd.DataFrame, pred: pd.DataFrame, fit_s, val_s) -> list[dict]:
-    d = ml.merge(pred[["game_id", "h_luck20", "a_luck20", "h_rest", "a_rest", "h_backup", "a_backup"]], on="game_id")
+    d = ml.merge(pred[["game_id", "h_luck20", "a_luck20", "h_rest", "a_rest", "h_backup", "a_backup",
+                       "h_miss", "a_miss"]], on="game_id")
     y = d.res_a.values
     base = logit(d.p_mkt_a.values)
     tests = [
@@ -237,6 +293,8 @@ def hypotheses(ml: pd.DataFrame, pred: pd.DataFrame, fit_s, val_s) -> list[dict]
          "Positive = the market underrates fatigue.", ((d.a_rest <= 1).astype(float) - (d.h_rest <= 1).astype(float)).values),
         ("Backup goalies", "Away backup starting minus home backup starting. "
          "Positive = the market underrates the backup drop-off.", (d.a_backup - d.h_backup).values),
+        ("Missing regulars", "Away minus home ice-time share of regulars out tonight (1.0 ≈ two to three "
+         "regulars). Positive = the market underrates missing players.", (d.a_miss - d.h_miss).fillna(0).values),
         ("Favorite/underdog pricing", "Calibration of the close itself (log-odds). "
          "Negative = favorites are overpriced and underdogs are value.", base),
         ("Model edge (pure)", "Model log-odds minus market. Positive = the model adds information.",
@@ -289,9 +347,131 @@ def data_health(df: pd.DataFrame) -> list[dict]:
         n = len(g)
         pct = lambda c: float(g[c].notna().mean()) if c in g else 0.0
         rows.append({"season": int(s), "games": n, "ml": pct("ml_h"), "pl": pct("pl_h"), "tot": pct("over"),
-                     "open": pct("ml_h_open"),
+                     "open": pct("ml_h_open"), "dropped": int(g.odds_dropped.sum()) if "odds_dropped" in g else 0,
                      "provider": (g.provider.mode().iloc[0] if "provider" in g and g.provider.notna().any() else "—")})
     return rows
+
+
+# ---------------- market + signals model (moneyline) ----------------
+
+def signal_matrix(ml: pd.DataFrame, pred: pd.DataFrame) -> tuple[pd.DataFrame, np.ndarray]:
+    d = ml.merge(pred[["game_id", "h_luck20", "a_luck20", "h_rest", "a_rest", "h_miss", "a_miss"]], on="game_id")
+    X = np.column_stack([
+        (d.a_rest <= 1).astype(float) - (d.h_rest <= 1).astype(float),
+        ((d.h_luck20 - d.a_luck20) / 10).fillna(0),
+        (d.a_miss - d.h_miss).fillna(0),
+    ])
+    return d, X
+
+
+def fit_offset_logit(y, a, X):
+    """Multivariable logistic regression with the market log-odds as a fixed offset."""
+    keep = (y == 0) | (y == 1)
+    y, a, X = y[keep], a[keep], X[keep]
+    b = np.zeros(X.shape[1])
+    for _ in range(50):
+        p = sigmoid(a + X @ b)
+        g = X.T @ (y - p)
+        H = (X * (p * (1 - p))[:, None]).T @ X + 1e-6 * np.eye(X.shape[1])
+        step = np.linalg.solve(H, g)
+        b += step
+        if np.abs(step).max() < 1e-9:
+            break
+    p = sigmoid(a + X @ b)
+    H = (X * (p * (1 - p))[:, None]).T @ X
+    se = np.sqrt(np.diag(np.linalg.inv(H + 1e-9 * np.eye(X.shape[1]))))
+    return b, se
+
+
+def signals_model(ml: pd.DataFrame, pred: pd.DataFrame, fit_s, val_s, live) -> tuple[dict, list]:
+    d, X = signal_matrix(ml, pred)
+    y = d.res_a.values
+    a = logit(d.p_mkt_a.values)
+    fm, vm = d.season.isin(fit_s).values, d.season.isin(val_s).values
+    beta, se = fit_offset_logit(y[fm], a[fm], X[fm])
+    bv, sev = fit_offset_logit(y[vm], a[vm], X[vm]) if vm.sum() > 300 else (np.full(3, np.nan), np.full(3, np.nan))
+    d["p_sig_a"] = sigmoid(a + X @ beta)              # coefficients from the fit seasons only
+    rules, bets = {}, []
+    for rk, rule in SIGNAL_RULES.items():
+        rows = []
+        for side in ("a", "b"):
+            p = d.p_sig_a.values if side == "a" else 1 - d.p_sig_a.values
+            e = np.array([ev(pp, 0.0, pr) for pp, pr in zip(p, d[f"price_{side}"].values)])
+            b = d[e >= rule["ev"]].copy()
+            b["side"], b["price"], b["ev_anc"] = b[f"side_{side}"], b[f"price_{side}"], e[e >= rule["ev"]]
+            r = b.res_a.values if side == "a" else 1 - b.res_a.values
+            b["result"] = np.where(r == 1, "W", "L")
+            b["p_mkt"] = b.p_mkt_a if side == "a" else 1 - b.p_mkt_a
+            b["p_model"] = b.p_sig_a if side == "a" else 1 - b.p_sig_a
+            b["ev_pure"] = np.nan
+            rows.append(b)
+        b = pd.concat(rows).sort_values("ev_anc", ascending=False).drop_duplicates("game_id").sort_values("date")
+        dec = np.where(b.price >= 100, 1 + b.price / 100, 1 + 100 / -b.price)
+        b["profit"] = np.where(b.result == "W", dec - 1, -1.0)
+        rules[rk] = {tag: summary(b[b.season.isin(ss)]) for tag, ss in (("fit", fit_s), ("valid", val_s), ("live", live))}
+        b["rule"], b["market"] = rk, "ml"
+        bets.append(b)
+    info = {"signals": [{"name": n, "fit_beta": float(beta[i]), "fit_se": float(se[i]),
+                         "valid_beta": float(bv[i]), "valid_se": float(sev[i])} for i, (_, n) in enumerate(SIGNALS)],
+            "rules": rules}
+    return info, bets
+
+
+# ---------------- candidates, verdict, live tracker ----------------
+
+def combine(a: dict, b: dict) -> dict:
+    """Pool two period summaries into one ROI, standard error and z."""
+    n = a["bets"] + b["bets"]
+    if not n or a["roi"] is None or b["roi"] is None or a["se"] is None or b["se"] is None:
+        return {"bets": n, "roi": None, "se": None, "z": None}
+    roi = (a["roi"] * a["bets"] + b["roi"] * b["bets"]) / n
+    var = ((a["se"] * a["bets"]) ** 2 + (b["se"] * b["bets"]) ** 2) / n ** 2
+    se = float(np.sqrt(var))
+    return {"bets": n, "roi": float(roi), "se": se, "z": float(roi / se) if se else None}
+
+
+def judge(fit: dict, valid: dict, live: dict, posthoc: bool) -> tuple[str, dict]:
+    c = combine(fit, valid)
+    both = (fit["roi"] or -1) > 0 and (valid["roi"] or -1) > 0
+    z = c["z"] or 0
+    live_ok = live["bets"] >= LIVE_MIN and (live["roi"] or -1) > 0
+    if both and z >= PROVEN_Z and (not posthoc or live_ok):
+        return "PROVEN", c
+    if both and z >= PROMISING_Z:
+        return "PROMISING", c
+    return "NO EDGE", c
+
+
+def candidates(out: dict) -> list[dict]:
+    cands = []
+    for mkt, m in out["markets"].items():
+        if m.get("status") != "ok":
+            continue
+        if m.get("pick"):
+            r = m["rules"][m["pick"]]
+            cands.append({"market": mkt, "rule": m["pick"], "label": RULES[m["pick"]]["label"], "posthoc": False, **r})
+        for rk, r in m.get("extra_rules", {}).items():
+            lab = PL_DOG_RULES.get(rk, {}).get("label", rk)
+            cands.append({"market": mkt, "rule": rk, "label": lab, "posthoc": True, **r})
+    if out.get("signals"):
+        for rk, r in out["signals"]["rules"].items():
+            cands.append({"market": "ml", "rule": rk, "label": SIGNAL_RULES[rk]["label"], "posthoc": True, **r})
+    for c in cands:
+        c["status"], c["combined"] = judge(c["fit"], c["valid"], c["live"], c["posthoc"])
+    return cands
+
+
+def live_tracker(bets: pd.DataFrame, cands: list[dict], live) -> list[dict]:
+    out = []
+    for c in cands:
+        b = bets[(bets.market == c["market"]) & (bets.rule == c["rule"]) & bets.season.isin(live)]
+        if len(b) == 0:
+            continue
+        last = b.sort_values("date").tail(10)
+        out.append({"market": c["market"], "rule": c["rule"], "label": c["label"], "record": summary(b),
+                    "last": [{"date": str(r.date)[:10], "game": r.game, "side": r.side, "price": float(r.price),
+                              "result": r.result, "profit": float(r.profit)} for r in last.itertuples()]})
+    return out
 
 
 # ---------------- main ----------------
@@ -302,6 +482,12 @@ def choose_periods(df: pd.DataFrame):
     fit = [s for s in FIT_SEASONS if s in with_odds]
     val = [s for s in VALID_SEASONS if s in with_odds]
     note = None
+    if len(fit) < 4 and 2021 in with_odds:
+        # ESPN lines start late: use 2020-21 for choosing rules too (not for fitting the goal model)
+        fit = sorted(set(fit) | {2021})
+        note = (f"ESPN lines start in {with_odds[0] - 1}-{str(with_odds[0])[2:]}, so rules are chosen on "
+                f"{fit[0] - 1}-{str(fit[0])[2:]} to {fit[-1] - 1}-{str(fit[-1])[2:]}, including 2020-21 "
+                "(the goal model itself still skips 2020-21).")
     if len(fit) < 2 and len(with_odds) >= 3:
         # ESPN lines don't reach back far enough: split the seasons that do have lines
         half = len(with_odds) // 2
@@ -338,6 +524,28 @@ def run(seasons) -> dict:
                          (("fit", fit_s), ("valid", val_s), ("live", live))}
             b["rule"], b["market"] = rk, mkt
             all_bets.append(b)
+        extra = {}
+        if mkt == "pl":
+            for rk, rule in PL_DOG_RULES.items():
+                b = apply_rule(f, rule)
+                extra[rk] = {tag: summary(b[b.season.isin(ss)]) for tag, ss in
+                             (("fit", fit_s), ("valid", val_s), ("live", live))}
+                b["rule"], b["market"] = rk, mkt
+                all_bets.append(b)
+            # no-model baseline: every +1.5 underdog at the close
+            rows = []
+            for side in ("a", "b"):
+                b = f[f[f"side_{side}"].astype(str).str.contains(r"\+1\.5")].copy()
+                r = b.res_a.values if side == "a" else 1 - b.res_a.values
+                pr = b[f"price_{side}"].values
+                dec = np.where(pr >= 100, 1 + pr / 100, 1 + 100 / -pr)
+                b["profit"] = np.where(r == 1, dec - 1, -1.0)
+                b["result"] = np.where(r == 1, "W", "L")
+                b["price"] = pr
+                rows.append(b)
+            base = pd.concat(rows)
+            baseline = {tag: summary(base[base.season.isin(ss)]) for tag, ss in
+                        (("fit", fit_s), ("valid", val_s), ("live", live))}
         elig = {k: v for k, v in rules.items() if v["fit"]["bets"] >= MIN_BETS and v["fit"]["roi"] is not None}
         pick = max(elig, key=lambda k: elig[k]["fit"]["roi"]) if elig else None
         on = bool(pick and rules[pick]["fit"]["roi"] > 0 and (rules[pick]["valid"]["roi"] or -1) > 0)
@@ -351,16 +559,23 @@ def run(seasons) -> dict:
                        "avg_move_pts": float((b.p_mkt - b.p_open).mean() * 100)}
         out["markets"][mkt] = {"status": "ok", "w": w, "w_se": se, "w_used": w_use, "w_valid": w_val, "w_valid_se": se_val,
                                "accuracy": acc, "rules": rules, "pick": pick, "on": on, "clv": clv,
-                               "n": int(len(f))}
+                               "n": int(len(f)), "extra_rules": extra}
+        if mkt == "pl":
+            out["markets"][mkt]["baseline_plus"] = baseline
         if mkt == "ml":
             out["hypotheses"] = hypotheses(f, pred, fit_s, val_s)
+            out["signals"], sbets = signals_model(f, pred, fit_s, val_s, live)
+            all_bets += sbets
         log(f"{MARKETS[mkt]}: w={w:.3f}±{se:.3f}, pick {pick}, {'ON' if on else 'OFF'}")
     out["calibration"] = calibration(pred, val_s or VALID_SEASONS)
+    out["candidates"] = candidates(out)
     out["verdict"] = verdict(out)
     if all_bets:
         cols = ["market", "rule", "season", "date", "game", "side", "price", "p_model", "p_mkt", "ev_pure",
                 "ev_anc", "result", "profit"]
-        pd.concat(all_bets)[cols].to_csv(REPORTS / "backtest_bets.csv.gz", index=False, compression="gzip")
+        allb = pd.concat(all_bets)[cols]
+        allb.to_csv(REPORTS / "backtest_bets.csv.gz", index=False, compression="gzip")
+        out["live_tracker"] = live_tracker(allb, out["candidates"], live)
     write_json(DATA / "backtest.json", out)
     from report import write_report
     write_report(out)
@@ -368,28 +583,34 @@ def run(seasons) -> dict:
 
 
 def verdict(out: dict) -> dict:
+    """PASS needs a PROVEN rule: profitable in fit AND validation, pooled z >= 2.5, and for ideas found
+    by looking at earlier results, also profitable live on 50+ bets. Accuracy alone never passes."""
     ml = out["markets"].get("ml", {})
     if ml.get("status") != "ok":
         return {"result": "NO DATA", "why": "ESPN moneylines were not found for enough games; see Data health."}
-    acc = ml["accuracy"].get("valid")
-    beats = bool(acc and acc["anchored_minus_market"] < 0)
+    acc = ml["accuracy"].get("valid") or {}
     sig = bool(acc and acc["ci95"][1] < 0)
-    profitable = [MARKETS[k] for k, v in out["markets"].items() if v.get("on")]
-    if beats and profitable:
+    cands = out.get("candidates", [])
+    proven = [c for c in cands if c["status"] == "PROVEN"]
+    promising = [c for c in cands if c["status"] == "PROMISING"]
+    name = lambda c: f"{MARKETS[c['market']]} {c['rule']} ({c['label']})"
+    why = [("The anchored model is significantly more accurate than the closing moneyline on validation."
+            if sig else "The anchored model is not significantly more accurate than the closing moneyline "
+            f"on validation (difference {acc.get('anchored_minus_market', float('nan')):+.4f}, "
+            "95% CI includes zero).")]
+    if proven:
         res = "PASS"
-    elif beats or profitable:
+        why.append("Proven edge: " + "; ".join(name(c) for c in proven) + ".")
+    elif promising:
         res = "BORDERLINE"
+        why.append("Promising but not proven: " + "; ".join(
+            f"{name(c)}, pooled {c['combined']['roi'] * 100:+.1f}% (z {c['combined']['z']:.1f})" for c in promising)
+            + ". These need more live bets.")
     else:
         res = "FAIL"
-    why = []
-    vs = out["periods"]["valid"]
-    per = f"{vs[0] - 1}-{str(vs[0])[2:]} to {vs[-1] - 1}-{str(vs[-1])[2:]}" if vs else "validation"
-    why.append((f"The anchored model beat the closing moneyline on {per} log loss"
-                + (" (95% CI excludes zero)." if sig else " (but the 95% CI includes zero).")) if beats
-               else f"The anchored model did not beat the closing moneyline on {per} log loss.")
-    why.append(("Profitable in both periods: " + ", ".join(profitable) + ".") if profitable
-               else "No market's chosen rule was profitable in both periods.")
-    return {"result": res, "why": " ".join(why), "beats_close": beats, "significant": sig, "markets_on": profitable}
+        why.append("No rule is profitable in both periods with a pooled z of 1.5 or more.")
+    return {"result": res, "why": " ".join(why), "significant": sig,
+            "proven": [name(c) for c in proven], "promising": [name(c) for c in promising]}
 
 
 if __name__ == "__main__":

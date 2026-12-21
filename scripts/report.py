@@ -32,21 +32,35 @@ def write_report(out: dict) -> None:
     P = out["periods"]
     v = out["verdict"]
     L = []
-    L.append("# NHL Edge Model: Phase 1 backtest\n")
+    L.append("# NHL Edge Model: Phase 1b backtest\n")
     L.append(f"_Built {dt.datetime.now(dt.timezone.utc):%Y-%m-%d %H:%M} UTC. Every play is a flat **1u**, graded at "
              f"ESPN's closing price (how you bet: in the hours before puck drop)._\n")
     icon = {"PASS": "✅", "BORDERLINE": "🟡", "FAIL": "❌", "NO DATA": "⚠️"}[v["result"]]
     L.append(f"## Verdict: {icon} {v['result']}\n\n{v['why']}\n")
     L.append("| Period | Seasons | Used for |\n|---|---|---|")
-    skipped = " (2020-21 skipped)" if P["fit"] and P["fit"][0] < 2021 < P["fit"][-1] else ""
+    skipped = " (2020-21 skipped)" if P["fit"] and P["fit"][0] < 2021 < P["fit"][-1] and 2021 not in P["fit"] else ""
     L.append(f"| Fit | {span(P['fit'])}{skipped} | fitting the model and choosing one rule per market |")
     L.append(f"| Validation | {span(P['valid'])} | checking only; never used to choose anything |")
     L.append(f"| Live | {span(P['live'])} | this season to date |\n")
     if P.get("note"):
         L.append(f"> ⚠️ {P['note']}\n")
-    L.append("**PASS** = the market-anchored model beats the close on validation log loss **and** at least one "
-             "market's rule is profitable in both periods. **BORDERLINE** = one of the two. Build Phase 2 on PASS; "
-             "on BORDERLINE, only the passing part.\n")
+    L.append("**PASS** = at least one rule is **PROVEN**: profitable in fit *and* validation, pooled z ≥ 2.5, and, "
+             "for ideas found by looking at earlier results (marked *post-hoc*), also profitable live on 50+ bets. "
+             "**BORDERLINE** = only **PROMISING** rules (both periods profitable, pooled z ≥ 1.5). **FAIL** = neither. "
+             "Accuracy alone never passes.\n")
+    cands = out.get("candidates", [])
+    if cands:
+        L.append("| Rule | Fit | Validation | Live | Pooled fit + validation | Status |")
+        L.append("|---|---|---|---|---|---|")
+        icon2 = {"PROVEN": "✅ PROVEN", "PROMISING": "🟡 PROMISING", "NO EDGE": "— no edge"}
+        for c in cands:
+            fb, fr = rec(c["fit"]); vb, vr = rec(c["valid"]); lb, lr = rec(c["live"])
+            pc = c["combined"]
+            pooled = "—" if pc["roi"] is None else f"{pct(pc['roi'])} ± {pc['se'] * 100:.1f} (z {pc['z']:.1f})"
+            tag = " *(post-hoc)*" if c["posthoc"] else ""
+            L.append(f"| {MARKETS[c['market']]} {c['rule']}: {c['label']}{tag} | {fr} on {fb} | {vr} on {vb} | "
+                     f"{lr} on {lb} | {pooled} | {icon2[c['status']]} |")
+        L.append("")
 
     # 1. accuracy
     L.append("## 1. Accuracy vs. the closing line\n")
@@ -87,7 +101,45 @@ def write_report(out: dict) -> None:
             fb, fr = rec(r["fit"]); vb, vr = rec(r["valid"]); lb, lr = rec(r["live"])
             star = " ⭐" if rk == m["pick"] else ""
             L.append(f"| {rk}{star} {RULES[rk]['label']} | {fb} | {fr} | {vb} | {vr} | {lb} | {lr} |")
+        from backtest import PL_DOG_RULES
+        for rk, r in m.get("extra_rules", {}).items():
+            fb, fr = rec(r["fit"]); vb, vr = rec(r["valid"]); lb, lr = rec(r["live"])
+            L.append(f"| {rk} {PL_DOG_RULES[rk]['label']} *(Phase 1b)* | {fb} | {fr} | {vb} | {vr} | {lb} | {lr} |")
+        if m.get("baseline_plus"):
+            r = m["baseline_plus"]
+            fb, fr = rec(r["fit"]); vb, vr = rec(r["valid"]); lb, lr = rec(r["live"])
+            L.append(f"| Baseline: every +1.5 underdog, no model | {fb} | {fr} | {vb} | {vr} | {lb} | {lr} |")
         L.append("")
+
+    # 2b. signals
+    sg = out.get("signals")
+    if sg:
+        L.append("### Moneyline: market + signals model *(Phase 1b)*\n")
+        L.append("Starts from the no-vig closing line and adds three signals. Coefficients are fit on the fit "
+                 "seasons only, then used unchanged on validation and live. Validation coefficients are shown "
+                 "as a check that each effect holds up.\n")
+        L.append("| Signal | Fit β ± SE | Validation β ± SE |\n|---|---|---|")
+        for s in sg["signals"]:
+            vb_ = "—" if s["valid_beta"] != s["valid_beta"] else f"{s['valid_beta']:+.3f} ± {s['valid_se']:.3f}"
+            L.append(f"| {s['name']} | {s['fit_beta']:+.3f} ± {s['fit_se']:.3f} | {vb_} |")
+        L.append("\n| Rule | Fit bets | Fit ROI | Validation bets | Validation ROI | Live bets | Live ROI |")
+        L.append("|---|---|---|---|---|---|---|")
+        from backtest import SIGNAL_RULES
+        for rk, r in sg["rules"].items():
+            fb, fr = rec(r["fit"]); vb, vr = rec(r["valid"]); lb, lr = rec(r["live"])
+            L.append(f"| {rk} {SIGNAL_RULES[rk]['label']} | {fb} | {fr} | {vb} | {vr} | {lb} | {lr} |")
+        L.append("")
+
+    lt = out.get("live_tracker") or []
+    if lt:
+        L.append("## Live tracker: this season's bets for each rule in the verdict table\n")
+        for x in lt:
+            b, r = rec(x["record"])
+            L.append(f"**{MARKETS[x['market']]} {x['rule']} ({x['label']})**: {b}, ROI {r}\n")
+            L.append("| Date | Game | Bet | Price | Result | Units |\n|---|---|---|---|---|---|")
+            for z in x["last"]:
+                L.append(f"| {z['date']} | {z['game']} | {z['side']} | {z['price']:+.0f} | {z['result']} | {z['profit']:+.2f} |")
+            L.append("")
 
     # 3. hypotheses
     if out.get("hypotheses"):
@@ -154,11 +206,12 @@ def write_report(out: dict) -> None:
 
     # 7. health
     L.append("## 7. Data health\n")
-    L.append("| Season | Games | ESPN moneyline | Puck line | Total | Opening ML | Book |")
-    L.append("|---|---|---|---|---|---|---|")
+    L.append("| Season | Games | ESPN moneyline | Puck line | Total | Opening ML | Dropped (in-game snapshot) | Book |")
+    L.append("|---|---|---|---|---|---|---|---|")
     for h in out["health"]:
         L.append(f"| {h['season'] - 1}-{str(h['season'])[2:]} | {h['games']:,} | {h['ml'] * 100:.0f}% | "
-                 f"{h['pl'] * 100:.0f}% | {h['tot'] * 100:.0f}% | {h['open'] * 100:.0f}% | {h['provider']} |")
+                 f"{h['pl'] * 100:.0f}% | {h['tot'] * 100:.0f}% | {h['open'] * 100:.0f}% | "
+                 f"{h.get('dropped', 0)} | {h['provider']} |")
     L.append("\nEvery graded bet is in `reports/backtest_bets.csv.gz` (open it in Excel or Google Sheets).\n")
     L.append("_Data: NHL play-by-play via sportsdataverse-data (from the official NHL API), ESPN lines. "
              "For entertainment and research. Not financial advice._\n")
