@@ -44,7 +44,7 @@
    "price": 136.0,
    "ev": 0.04271206244659864
   },
-  "result": null,
+  "result": "W",
   "counted": true,
   "last": {
    "ts": "2026-12-21T17:38-06:00",
@@ -59,6 +59,130 @@
   "why": [
    "VGK luck -11.3 goals over 20 games",
    "CAR luck +14.7 goals over 20 games"
+  ],
+  "profit": 1.36,
+  "final": "CAR 1 \u2013 VGK 4"
+ },
+ "401892983:home": {
+  "id": "401892983",
+  "side": "home",
+  "team": "TBL",
+  "game": "STL @ TBL",
+  "date": "2026-12-22",
+  "start": "2026-12-23T00:00:00+00:00",
+  "paper": true,
+  "first": {
+   "ts": "2026-12-22T00:31-06:00",
+   "price": -245.0,
+   "ev": 0.03379103119964899
+  },
+  "result": null,
+  "counted": null,
+  "last": {
+   "ts": "2026-12-22T00:31-06:00",
+   "price": -245.0,
+   "ev": 0.03379103119964899
+  },
+  "status": "open",
+  "book": "Draft Kings",
+  "bet_at": -257,
+  "p_s1": 0.7341414569388812,
+  "p_mkt": 0.6805555555555556,
+  "why": [
+   "STL on a back-to-back",
+   "STL luck +10.5 goals over 20 games"
+  ]
+ },
+ "401892985:home": {
+  "id": "401892985",
+  "side": "home",
+  "team": "NYR",
+  "game": "NJD @ NYR",
+  "date": "2026-12-22",
+  "start": "2026-12-23T00:00:00+00:00",
+  "paper": true,
+  "first": {
+   "ts": "2026-12-22T00:31-06:00",
+   "price": 136.0,
+   "ev": 0.05316201974138779
+  },
+  "result": null,
+  "counted": null,
+  "last": {
+   "ts": "2026-12-22T00:31-06:00",
+   "price": 136.0,
+   "ev": 0.05316201974138779
+  },
+  "status": "open",
+  "book": "Draft Kings",
+  "bet_at": 129,
+  "p_s1": 0.4462550931107575,
+  "p_mkt": 0.4066302458405761,
+  "why": [
+   "NYR luck -7.1 goals over 20 games",
+   "NJD luck +22.1 goals over 20 games"
+  ]
+ },
+ "401892988:home": {
+  "id": "401892988",
+  "side": "home",
+  "team": "DET",
+  "game": "TOR @ DET",
+  "date": "2026-12-22",
+  "start": "2026-12-23T00:00:00+00:00",
+  "paper": true,
+  "first": {
+   "ts": "2026-12-22T00:31-06:00",
+   "price": -155.0,
+   "ev": 0.02327191443374632
+  },
+  "result": null,
+  "counted": null,
+  "last": {
+   "ts": "2026-12-22T00:31-06:00",
+   "price": -155.0,
+   "ev": 0.02327191443374632
+  },
+  "status": "open",
+  "book": "Draft Kings",
+  "bet_at": -156,
+  "p_s1": 0.621988810734238,
+  "p_mkt": 0.5829926410466066,
+  "why": [
+   "TOR on a back-to-back",
+   "DET luck -10.9 goals over 20 games",
+   "TOR luck -13.0 goals over 20 games"
+  ]
+ },
+ "401892993:home": {
+  "id": "401892993",
+  "side": "home",
+  "team": "ANA",
+  "game": "VGK @ ANA",
+  "date": "2026-12-22",
+  "start": "2026-12-23T02:30:00+00:00",
+  "paper": true,
+  "first": {
+   "ts": "2026-12-22T00:31-06:00",
+   "price": 102.0,
+   "ev": 0.03188844229662435
+  },
+  "result": null,
+  "counted": null,
+  "last": {
+   "ts": "2026-12-22T00:31-06:00",
+   "price": 102.0,
+   "ev": 0.03188844229662435
+  },
+  "status": "open",
+  "book": "Draft Kings",
+  "bet_at": -100,
+  "p_s1": 0.5108358625230813,
+  "p_mkt": 0.47391341473828025,
+  "why": [
+   "VGK on a back-to-back",
+   "ANA luck -6.4 goals over 20 games",
+   "VGK luck -11.3 goals over 20 games"
   ]
  }
 }
