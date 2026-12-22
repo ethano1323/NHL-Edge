@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-21T17:38-06:00",
+ "updated": "2026-12-21T22:14-06:00",
  "ev_min": 0.02,
  "betas": {
   "b2b": 0.17464553353823772,
@@ -24,11 +24,11 @@
    "z": 0.8907063962798082
   },
   "tracker": {
-   "bets": 0,
-   "w": 0,
+   "bets": 1,
+   "w": 1,
    "l": 0,
-   "units": 0.0,
-   "roi": null,
+   "units": 0.8928571428571429,
+   "roi": 0.8928571428571429,
    "se": null
   },
   "backtest": {
@@ -74,7 +74,7 @@
     "z": 2.404611416956718
    }
   },
-  "plays_to_proven": 100,
+  "plays_to_proven": 99,
   "backtest_built": null
  },
  "signals_built": "2026-12-21T17:38-06:00",
@@ -260,98 +260,66 @@
   {
    "id": "401892979",
    "start": "2026-12-22T00:00:00+00:00",
-   "state": "pre",
+   "state": "post",
    "home": "FLA",
    "away": "STL",
-   "h_score": 0,
-   "a_score": 0,
-   "ml_h": -225.0,
-   "ml_a": 185.0,
-   "book": "Draft Kings",
+   "h_score": 5,
+   "a_score": 7,
+   "ml_h": null,
+   "ml_a": null,
+   "book": null,
    "h_b2b": 0,
    "a_b2b": 0,
    "h_luck": 13.90181533531329,
-   "a_luck": 10.495535025685484,
-   "p_mkt_h": 0.6636481241914618,
-   "p_s1_h": 0.6594101824041273,
-   "adj": -0.018927314004706926,
-   "ev_h": -0.04751862541626062,
-   "ev_a": -0.029319019851762773,
-   "side": null,
-   "bet_at_h": -183,
-   "bet_at_a": 199
+   "a_luck": 10.495535025685484
   },
   {
    "id": "401892980",
    "start": "2026-12-22T00:00:00+00:00",
-   "state": "pre",
+   "state": "post",
    "home": "PHI",
    "away": "CBJ",
-   "h_score": 0,
-   "a_score": 0,
-   "ml_h": -108.0,
-   "ml_a": -112.0,
-   "book": "Draft Kings",
+   "h_score": 3,
+   "a_score": 4,
+   "ml_h": null,
+   "ml_a": null,
+   "book": null,
    "h_b2b": 1,
    "a_b2b": 0,
    "h_luck": 2.261294444610278,
-   "a_luck": -5.261493025471261,
-   "p_mkt_h": 0.4956702459300312,
-   "p_s1_h": 0.4418231762215021,
-   "adj": -0.21644660323718634,
-   "ev_h": -0.14908129024007,
-   "ev_a": 0.056548987866442246,
-   "side": "away",
-   "bet_at_h": 131,
-   "bet_at_a": -121
+   "a_luck": -5.261493025471261
   },
   {
    "id": "401892981",
    "start": "2026-12-22T02:00:00+00:00",
-   "state": "pre",
+   "state": "in",
    "home": "VAN",
    "away": "UTA",
-   "h_score": 0,
-   "a_score": 0,
-   "ml_h": 235.0,
-   "ml_a": -290.0,
-   "book": "Draft Kings",
+   "h_score": 4,
+   "a_score": 1,
+   "ml_h": null,
+   "ml_a": null,
+   "book": null,
    "h_b2b": 0,
    "a_b2b": 0,
    "h_luck": -4.975984138956383,
-   "a_luck": -6.176646661897427,
-   "p_mkt_h": 0.28644876973925815,
-   "p_s1_h": 0.2850870687299898,
-   "adj": -0.006671593210093715,
-   "ev_h": -0.044958319754534126,
-   "ev_a": -0.03856536829205526,
-   "side": null,
-   "bet_at_h": 258,
-   "bet_at_a": -234
+   "a_luck": -6.176646661897427
   },
   {
    "id": "401892982",
    "start": "2026-12-22T03:00:00+00:00",
-   "state": "pre",
+   "state": "in",
    "home": "VGK",
    "away": "CAR",
-   "h_score": 0,
+   "h_score": 3,
    "a_score": 0,
-   "ml_h": 136.0,
-   "ml_a": -162.0,
-   "book": "Draft Kings",
+   "ml_h": null,
+   "ml_a": null,
+   "book": null,
    "h_b2b": 0,
    "a_b2b": 0,
    "h_luck": -11.271963961069755,
-   "a_luck": 14.672618678476718,
-   "p_mkt_h": 0.4066302458405761,
-   "p_s1_h": 0.4418271451044909,
-   "adj": 0.14416349146363153,
-   "ev_h": 0.04271206244659864,
-   "ev_a": -0.0972760001072629,
-   "side": "home",
-   "bet_at_h": 131,
-   "bet_at_a": -121
+   "a_luck": 14.672618678476718
   }
  ],
  "plays": [
@@ -369,7 +337,7 @@
     "ev": 0.04271206244659864
    },
    "result": null,
-   "counted": null,
+   "counted": true,
    "last": {
     "ts": "2026-12-21T17:38-06:00",
     "price": 136.0,
@@ -398,8 +366,8 @@
     "price": -112.0,
     "ev": 0.056548987866442246
    },
-   "result": null,
-   "counted": null,
+   "result": "W",
+   "counted": true,
    "last": {
     "ts": "2026-12-21T17:38-06:00",
     "price": -112.0,
@@ -413,8 +381,19 @@
    "why": [
     "PHI on a back-to-back",
     "CBJ luck -5.3 goals over 20 games"
-   ]
+   ],
+   "profit": 0.8928571428571429,
+   "final": "CBJ 4 \u2013 PHI 3"
   }
  ],
- "monthly": {}
+ "monthly": {
+  "2026-12": {
+   "bets": 1,
+   "w": 1,
+   "l": 0,
+   "units": 0.8928571428571429,
+   "roi": 0.8928571428571429,
+   "se": null
+  }
+ }
 }

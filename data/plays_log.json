@@ -12,8 +12,8 @@
    "price": -112.0,
    "ev": 0.056548987866442246
   },
-  "result": null,
-  "counted": null,
+  "result": "W",
+  "counted": true,
   "last": {
    "ts": "2026-12-21T17:38-06:00",
    "price": -112.0,
@@ -27,7 +27,9 @@
   "why": [
    "PHI on a back-to-back",
    "CBJ luck -5.3 goals over 20 games"
-  ]
+  ],
+  "profit": 0.8928571428571429,
+  "final": "CBJ 4 \u2013 PHI 3"
  },
  "401892982:home": {
   "id": "401892982",
@@ -43,7 +45,7 @@
    "ev": 0.04271206244659864
   },
   "result": null,
-  "counted": null,
+  "counted": true,
   "last": {
    "ts": "2026-12-21T17:38-06:00",
    "price": 136.0,
