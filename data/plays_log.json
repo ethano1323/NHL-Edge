@@ -79,15 +79,15 @@
   "result": null,
   "counted": null,
   "last": {
-   "ts": "2026-12-22T00:31-06:00",
-   "price": -245.0,
-   "ev": 0.03379103119964899
+   "ts": "2026-12-22T14:49-06:00",
+   "price": -238.0,
+   "ev": 0.03555114029575912
   },
   "status": "open",
-  "book": "Draft Kings",
-  "bet_at": -257,
-  "p_s1": 0.7341414569388812,
-  "p_mkt": 0.6805555555555556,
+  "book": "DraftKings",
+  "bet_at": -251,
+  "p_s1": 0.7291750632851794,
+  "p_mkt": 0.6750312469954812,
   "why": [
    "STL on a back-to-back",
    "STL luck +10.5 goals over 20 games"
@@ -109,12 +109,12 @@
   "result": null,
   "counted": null,
   "last": {
-   "ts": "2026-12-22T00:31-06:00",
+   "ts": "2026-12-22T14:49-06:00",
    "price": 136.0,
    "ev": 0.05316201974138779
   },
   "status": "open",
-  "book": "Draft Kings",
+  "book": "DraftKings",
   "bet_at": 129,
   "p_s1": 0.4462550931107575,
   "p_mkt": 0.4066302458405761,
@@ -139,12 +139,12 @@
   "result": null,
   "counted": null,
   "last": {
-   "ts": "2026-12-22T00:31-06:00",
+   "ts": "2026-12-22T14:49-06:00",
    "price": -155.0,
    "ev": 0.02327191443374632
   },
   "status": "open",
-  "book": "Draft Kings",
+  "book": "DraftKings",
   "bet_at": -156,
   "p_s1": 0.621988810734238,
   "p_mkt": 0.5829926410466066,
@@ -170,15 +170,15 @@
   "result": null,
   "counted": null,
   "last": {
-   "ts": "2026-12-22T00:31-06:00",
-   "price": 102.0,
-   "ev": 0.03188844229662435
+   "ts": "2026-12-22T14:49-06:00",
+   "price": -102.0,
+   "ev": 0.028945904728233884
   },
   "status": "open",
-  "book": "Draft Kings",
-  "bet_at": -100,
-  "p_s1": 0.5108358625230813,
-  "p_mkt": 0.47391341473828025,
+  "book": "DraftKings",
+  "bet_at": -104,
+  "p_s1": 0.5195667439716825,
+  "p_mkt": 0.4826358742837298,
   "why": [
    "VGK on a back-to-back",
    "ANA luck -6.4 goals over 20 games",
