@@ -1,8 +1,22 @@
-# NHL Edge Model, v1.0
+# NHL Edge Model, v1.1
 
 **Phase 2 (this release): a live site for S1**, the only rule that survived the backtest. Phase 1, the research backtest, is further down and still runs on its own.
 
 ## Phase 2: the S1 live site
+
+### New in v1.1: every alerted play is tracked
+| Change | Details |
+|---|---|
+| **Auto-tracked** | Every play sent to Discord is logged and graded at the **alert price**, whether or not you bet it. The tracker tests the model; your own bets stay under *My bets* |
+| **No more "faded = not counted"** | A play whose edge disappears later is still tracked at its alert price. The site shows "edge gone" so you know not to bet it late |
+| **⚠ Provisional plays** | If a **key player** in either team is day-to-day/questionable when the play appears, it goes out as ⚠ PROVISIONAL. Once every such player is ruled in or out (or at puck drop), it's re-priced: still EV ≥ 2% → ✅ CONFIRMED and tracked at that price, otherwise ❌ REMOVED and never counted. Both outcomes post to Discord |
+| **Key player** | A skater averaging ≥ 30% of his team's on-ice events over the last 10 games (about the top five by ice time), or the goalie who started 6+ of the last 10. About 5–6 per team |
+| **Injury source** | ESPN's NHL injury report, checked on every 30-minute pull. If it fails to load, plays go out without the check and the site says so |
+| **One tracked play per game** | The opposite side of a game that already has a play is never added |
+| **Second record** | The tracker also shows the same plays graded at the last pre-game price (≈ close), so you can see how much the alert timing matters |
+| **Upgrade** | Plays logged by v1.0 are moved over automatically: each one counts at its first alert price, including ones v1.0 had marked faded |
+
+**Upload for v1.1:** `index.html`, `scripts/live.py` and `scripts/fetch_pbp.py` (replace the old ones), and add the line `data/hist/players_*.parquet` to `.gitignore`. The next scheduled run picks it up; or use Actions → **NHL live** → Run workflow → mode **signals** to rebuild key players right away.
 
 ### What it does
 - **Every morning (~8:17 AM CT):** rebuilds each team's **luck** (goals − xG at 5v5, last 20 games) from NHL play-by-play, grades last night's plays, and posts a recap to Discord.
@@ -13,7 +27,7 @@
   2. The site's own paper tracker is profitable over 100+ plays.
 
   Then plays switch to 🟢 LIVE automatically.
-- **Faded plays:** if the line moves and the edge disappears before puck drop, the play is marked *Faded* and isn't counted. Counted plays are graded at the last pre-game price the site saw, which is about the close.
+- **Tracking (v1.1):** every alerted play is tracked at its alert price. Provisional plays (key player questionable) are tracked at the price when the player is ruled in or out, or removed if the edge is gone. See *New in v1.1*.
 
 ```
 S1:  P(home) = sigmoid( logit(no-vig ESPN P(home))

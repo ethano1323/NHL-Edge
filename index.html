@@ -140,16 +140,25 @@ function banner() {
 
 function playCard(p, today = true) {
   const key = p.id + ":" + p.side, saved = S.bets[key], skipped = S.skips[key];
-  const faded = p.status === "faded";
-  const moved = p.first.price !== p.last.price ? ` <span class="mute">(first ${am(p.first.price)})</span>` : "";
-  return `<div class="card ${faded ? "faded" : ""}">
-    <div class="row"><div class="big">${esc(p.team)} ML ${am(p.last.price)}${moved}</div>
-      <div><span class="tag ${p.paper ? "paper" : "live"}">${p.paper ? "PAPER" : "LIVE"}</span> <span class="mute">1u</span></div></div>
+  const prov = p.state === "provisional", faded = p.status === "faded", removed = p.state === "removed";
+  const shown = p.alert ? p.alert.price : p.first.price;
+  const moved = p.last && p.last.price !== shown ? ` <span class="mute">(now ${am(p.last.price)})</span>` : "";
+  const tag = removed ? `<span class="tag" style="background:rgba(248,81,73,.18);color:var(--red)">REMOVED</span>`
+    : prov ? `<span class="tag paper">⚠ PROVISIONAL</span>`
+    : `<span class="tag ${p.paper ? "paper" : "live"}">${p.paper ? "PAPER" : "LIVE"}</span>`;
+  let line;
+  if (removed) line = `<b>Removed:</b> ${esc(p.removed.how)}; edge gone (EV ${spct(p.removed.ev)} at ${am(p.removed.price)}). Not tracked.`;
+  else if (prov) line = `<b>Waiting on:</b> ${(p.pending || []).map(x => `${esc(x.name)} (${esc(x.team)}, ${esc(x.status.toLowerCase())})`).join(", ")}.
+      Tracked only if the edge holds once ruled in or out (or at puck drop). EV now <b>${spct(p.last.ev)}</b> · bet at ${am(p.bet_at)} or better`;
+  else line = `${faded ? "<b>Edge gone at the current price</b> (don't bet it now) · " : `EV <b>${spct(p.last.ev)}</b> · <b>bet at ${am(p.bet_at)} or better</b> · `}
+      tracked at <b>${am(p.grade.price)}</b>${p.grade.how && p.grade.how !== "alert" ? ` (${esc(p.grade.how)})` : ""} · S1 ${pct(p.p_s1)} vs. market ${pct(p.p_mkt)}`;
+  return `<div class="card ${faded || removed ? "faded" : ""}">
+    <div class="row"><div class="big">${esc(p.team)} ML ${am(p.grade ? p.grade.price : shown)}${moved}</div>
+      <div>${tag} <span class="mute">1u</span></div></div>
     <div class="mute">${esc(p.game)} · ${ct(p.start)} CT · ${esc(p.book || "ESPN")}</div>
-    <div style="margin-top:6px">${faded ? "<b>Faded:</b> the line moved and the edge is gone. Don't bet it."
-      : `EV <b>${spct(p.last.ev)}</b> · <b>bet at ${am(p.bet_at)} or better</b> · S1 ${pct(p.p_s1)} vs. market ${pct(p.p_mkt)}`}</div>
+    <div style="margin-top:6px">${line}</div>
     <div>${(p.why || []).map(w => `<span class="chip">${esc(w)}</span>`).join("")}</div>
-    ${today && !faded ? `<div class="btns">
+    ${today && !faded && !removed ? `<div class="btns">
       ${saved ? `<span class="chip">✅ Saved at ${am(saved.price)}${saved.book ? " · " + esc(saved.book) : ""}</span>
                  <button class="btn" onclick="unsave('${key}')">Undo</button>`
               : skipped ? `<span class="chip">Skipped: ${esc(skipped.reason)}</span><button class="btn" onclick="unskip('${key}')">Undo</button>`
@@ -161,10 +170,14 @@ function playCard(p, today = true) {
 
 function renderPlays() {
   const todays = D.plays.filter(p => p.result == null);
-  const open = todays.filter(p => p.status === "open"), faded = todays.filter(p => p.status === "faded");
+  const live = todays.filter(p => p.state !== "removed" && p.status !== "faded");
+  const faded = todays.filter(p => p.state !== "removed" && p.status === "faded");
+  const removed = todays.filter(p => p.state === "removed");
   $("#t-plays").innerHTML = banner() +
-    (open.length ? open.map(p => playCard(p)).join("") : `<div class="empty">No S1 plays right now. Lines are checked every 30 minutes from about 9 AM to 10 PM CT.</div>`) +
-    (faded.length ? `<h2>Faded (don't bet)</h2>` + faded.map(p => playCard(p)).join("") : "");
+    (D.injuries_ok === false ? `<div class="card mute">⚠ ESPN's injury feed didn't load on the last update, so new plays skipped the questionable-player check.</div>` : "") +
+    (live.length ? live.map(p => playCard(p)).join("") : `<div class="empty">No S1 plays right now. Lines are checked every 30 minutes from about 9 AM to 10 PM CT.</div>`) +
+    (faded.length ? `<h2>Edge gone since the alert (still tracked)</h2>` + faded.map(p => playCard(p)).join("") : "") +
+    (removed.length ? `<h2>Removed after injury news (not tracked)</h2>` + removed.map(p => playCard(p)).join("") : "");
 }
 
 // ---------- All games ----------
@@ -176,7 +189,8 @@ function renderGames() {
     g.map(r => {
       const evs = r.ev_h == null ? "—" : `${esc(r.away)} ${spct(r.ev_a)}<br>${esc(r.home)} ${spct(r.ev_h)}`;
       const play = r.side ? `<span class="tag ${D.status.proven ? "live" : "paper"}">${esc(r.side === "home" ? r.home : r.away)}</span>` : "";
-      return `<tr><td><b>${esc(r.away)} @ ${esc(r.home)}</b> ${play}<br><span class="mute">${ct(r.start)}${r.state !== "pre" ? " · " + r.state : ""}</span></td>
+      const q = (r.questionable || []).map(x => `<br><span class="mute">⚠ ${esc(x.name)} (${esc(x.team)}) ${esc(x.status.toLowerCase())}</span>`).join("");
+      return `<tr><td><b>${esc(r.away)} @ ${esc(r.home)}</b> ${play}<br><span class="mute">${ct(r.start)}${r.state !== "pre" ? " · " + r.state : ""}</span>${q}</td>
         <td>${esc(r.away)} ${am(r.ml_a)}<br>${esc(r.home)} ${am(r.ml_h)}</td>
         <td>${r.p_mkt_h == null ? "—" : pct(1 - r.p_mkt_h, 0) + "<br>" + pct(r.p_mkt_h, 0)}</td>
         <td>${r.p_s1_h == null ? "—" : pct(1 - r.p_s1_h, 0) + "<br>" + pct(r.p_s1_h, 0)}</td>
@@ -195,8 +209,9 @@ function recLine(s) {
 }
 function renderTracker() {
   const st = D.status, tr = st.tracker, bt = st.backtest;
-  const graded = D.plays.filter(p => p.counted && p.result);
-  const fadedDone = D.plays.filter(p => p.counted === false && p.result);
+  const graded = D.plays.filter(p => p.state === "confirmed" && p.result);
+  const removedDone = D.plays.filter(p => p.state === "removed");
+  const tc = st.tracker_close || {};
   let h = `<div class="grid2">
     ${statBox("Paper tracker record", `${tr.w}-${tr.l}`)}
     ${statBox("Units", tr.bets ? units(tr.units) : "—")}
@@ -211,21 +226,25 @@ function renderTracker() {
     <tr><td><b>Paper tracker (this site)</b></td><td><b>${recLine(tr)}</b></td></tr>
     <tr><td><b>Everything pooled</b></td><td><b>${recLine(st.pooled)}${st.pooled.z ? " · z " + st.pooled.z.toFixed(2) : ""}</b></td></tr>
   </table></div>
-  <p class="mute">PROVEN = pooled z ≥ ${st.z_min.toFixed(1)} <b>and</b> the paper tracker profitable on ${st.track_min}+ plays.
-  ${st.proven ? "" : st.plays_to_proven != null ? `About <b>${st.plays_to_proven}</b> more plays to go at the current pace (~2–3 a night).` : ""}
-  Graded at the last pre-game price this site saw (about the close).</p>`;
+  <p class="mute">Every play sent to Discord is tracked automatically at the price in the alert, bet or not.
+  Plays sent as ⚠ provisional (a key player questionable) are tracked at the price when the player is ruled in or out, or dropped if the edge is gone.
+  Same plays graded at the last pre-game price (≈ close): ${recLine(tc)}.
+  ${st.removed ? `Removed after injury news: ${st.removed}.` : ""}</p>
+  <p class="mute">PROVEN = pooled z ≥ ${st.z_min.toFixed(1)} <b>and</b> the tracker profitable on ${st.track_min}+ plays.
+  ${st.proven ? "" : st.plays_to_proven != null ? `About <b>${st.plays_to_proven}</b> more plays to go (~2–3 a night).` : ""}</p>`;
   const months = Object.entries(D.monthly || {});
   if (months.length) {
     h += `<h2>By month</h2><table><tr><th>Month</th><th>Record</th><th>Units</th><th>ROI</th></tr>` +
       months.map(([m, s]) => `<tr><td>${m}</td><td>${s.w}-${s.l}</td><td class="${s.units >= 0 ? "pos" : "neg"}">${units(s.units)}</td><td>${spct(s.roi)}</td></tr>`).join("") + `</table>`;
   }
-  h += `<h2>Graded plays</h2>` + (graded.length ? `<div class="scroll"><table><tr><th>Date</th><th>Play</th><th>Price</th><th>Final</th><th>Result</th></tr>` +
-    graded.map(p => `<tr><td>${ctDate(p.start)}</td><td>${esc(p.team)} ML<br><span class="mute">${esc(p.game)}</span></td><td>${am(p.last.price)}<br><span class="mute">first ${am(p.first.price)}</span></td>
+  h += `<h2>Graded plays</h2>` + (graded.length ? `<div class="scroll"><table><tr><th>Date</th><th>Play</th><th>Tracked at</th><th>Final</th><th>Result</th></tr>` +
+    graded.map(p => `<tr><td>${ctDate(p.start)}</td><td>${esc(p.team)} ML<br><span class="mute">${esc(p.game)}</span></td><td>${am(p.grade.price)}<br><span class="mute">close ${am(p.last.price)}</span></td>
       <td class="mute">${esc(p.final || "")}</td><td class="${p.result}">${p.result} ${units(p.profit)}</td></tr>`).join("") + `</table></div>`
     : `<div class="empty">Nothing graded yet. Results appear the morning after each game.</div>`);
-  if (fadedDone.length) {
-    const fs = fadedDone.reduce((a, p) => a + p.profit, 0);
-    h += `<p class="mute">Faded plays (flagged earlier, gone by puck drop; not counted): ${fadedDone.length}, would have been ${units(fs)}.</p>`;
+  if (removedDone.length) {
+    const rs = removedDone.filter(p => p.result);
+    const ru = rs.reduce((a, p) => a + (p.profit_close || 0), 0);
+    h += `<p class="mute">Removed after injury news (not counted): ${removedDone.length}${rs.length ? `; at the close they would have been ${units(ru)}` : ""}.</p>`;
   }
   $("#t-tracker").innerHTML = h;
 }
@@ -244,12 +263,12 @@ function renderMine() {
   }).join("");
   const skips = Object.entries(S.skips).map(([k, s]) => ({k, s, p: all[k]}));
   const sk = skips.filter(x => x.p && x.p.result);
-  const skU = sk.reduce((a, x) => a + profitAt(x.p.last.price, x.p.result === "W"), 0);
+  const skU = sk.reduce((a, x) => a + profitAt((x.p.grade || x.p.last).price, x.p.result === "W"), 0);
   $("#t-mine").innerHTML = `<div class="grid2">${statBox("My record", `${w}-${l}`)}${statBox("Units", units(u))}${statBox("At $" + (S.settings.unit || 10) + "/unit", money(u))}</div>
     <h2>Saved bets</h2>` + (rows.length ? `<div class="scroll"><table><tr><th>Date</th><th>Bet</th><th>Your price</th><th>Result</th><th></th></tr>${body}</table></div>`
       : `<div class="empty">Tap <b>Save bet</b> on a play to track it here at your own price.</div>`) +
     `<h2>Skipped</h2>` + (skips.length ? `<p class="mute">${skips.length} skipped; the ${sk.length} graded ones would have been ${units(skU)}.</p>` +
-      `<table><tr><th>Play</th><th>Reason</th><th>Would have</th></tr>` + skips.map(x => `<tr><td>${esc(x.p ? x.p.team + " ML " + am(x.p.last.price) : x.k)}</td><td>${esc(x.s.reason)}</td>
+      `<table><tr><th>Play</th><th>Reason</th><th>Would have</th></tr>` + skips.map(x => `<tr><td>${esc(x.p ? x.p.team + " ML " + am((x.p.grade || x.p.last).price) : x.k)}</td><td>${esc(x.s.reason)}</td>
         <td class="${x.p && x.p.result ? x.p.result : ""}">${x.p && x.p.result ? x.p.result : "—"}</td></tr>`).join("") + `</table>` : `<div class="empty">None.</div>`);
 }
 
@@ -366,7 +385,9 @@ function renderHow() {
   <li><b>Luck:</b> a team whose goals have run ahead of its expected goals (5v5, last 20 games) is overrated (b = ${b.luck.toFixed(3)} per 10 goals).</li></ul>
   <p>A play is posted when the EV at ESPN's price is ≥ 2%. Every play is <b>1u</b>. "Bet at X or better" is the worst price that still clears 2%, so shop your books.</p>
   <p class="mute">Backtest at ESPN closing prices: +4.4% (fit, 1,221 bets), +5.1% (validation, 1,594), +8.0% (2026-27 before this site, 161). The pure xG model, puck lines and totals showed no edge and are off.</p>
-  <p class="mute">Lines: ESPN, checked every 30 minutes about 9 AM to 10 PM CT. Signals: rebuilt each morning from NHL play-by-play. A play that loses its edge before puck drop is marked <b>Faded</b> and not counted. Results are graded the next morning.</p>
+  <p><b>Tracker:</b> every play sent to Discord is logged and graded automatically at the alert price, whether you bet it or not, so the tracker tests the model itself. Your own bets live under My bets.</p>
+  <p><b>Questionable key players:</b> if a key player in the game (a skater averaging ≥ 30% of his team's on-ice events over the last 10 games, or the No. 1 goalie) is day-to-day when a play appears, it goes out as <b>⚠ provisional</b>. Once every such player is ruled in or out (or at puck drop), it's re-priced: still EV ≥ 2% → <b>confirmed</b> and tracked at that price; otherwise <b>removed</b> and never counted.</p>
+  <p class="mute">Lines: ESPN, checked every 30 minutes about 9 AM to 10 PM CT. Injuries: ESPN's NHL injury report on every check. Signals: rebuilt each morning from NHL play-by-play. Results are graded the next morning.</p>
   <p class="mute">For entertainment and research. Not financial advice.</p></div>`;
 }
 
