@@ -27,7 +27,8 @@ COLS = ["game_id", "game_date", "season_type", "home_abbr", "away_abbr", "event_
         "secondary_type", "period", "period_type", "game_seconds", "event_team_type",
         "home_skaters", "away_skaters", "home_goalie_id", "away_goalie_id", "event_goalie_id",
         "event_player_1_id", "empty_net", "extra_attacker", "x", "y", "shot_distance", "shot_angle",
-        "home_score", "away_score"] + [f"{s}_on_{i}_id" for s in ("home", "away") for i in range(1, 8)]
+        "home_score", "away_score"] + [f"{s}_on_{i}_id" for s in ("home", "away") for i in range(1, 8)] \
+    + [f"{s}_on_{i}" for s in ("home", "away") for i in range(1, 8)] + ["home_goalie", "away_goalie"]
 SHOT_EVENTS = {"SHOT", "MISSED_SHOT", "GOAL"}
 PLAY_EVENTS_EXCLUDE = {"CHANGE"}
 
@@ -62,6 +63,24 @@ def lineups(d: pd.DataFrame, keep_games) -> pd.DataFrame:
         parts.append(cnt[["game_id", "is_home", "player", "share"]])
     out = pd.concat(parts, ignore_index=True)
     out = out[out.game_id.isin(keep_games) & (out.share >= 0.02)]
+    out["player"] = out.player.astype("int64")
+    return out
+
+
+def player_names(d: pd.DataFrame) -> pd.DataFrame:
+    """NHL player id -> name, from the on-ice and goalie columns (used to match injury reports)."""
+    pairs = []
+    for s in ("home", "away"):
+        for i in range(1, 8):
+            a, b = f"{s}_on_{i}_id", f"{s}_on_{i}"
+            if a in d and b in d:
+                pairs.append(d[[a, b]].dropna().rename(columns={a: "player", b: "name"}))
+        a, b = f"{s}_goalie_id", f"{s}_goalie"
+        if a in d and b in d:
+            pairs.append(d[[a, b]].dropna().rename(columns={a: "player", b: "name"}))
+    if not pairs:
+        return pd.DataFrame(columns=["player", "name"])
+    out = pd.concat(pairs).drop_duplicates("player")
     out["player"] = out.player.astype("int64")
     return out
 
@@ -168,6 +187,8 @@ def build(season: int, src: Path) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFr
     out = out[out.dist.notna()]
     out["season"] = season
     lu = lineups(d, set(g.index))
+    names = player_names(d)
+    names.to_parquet(HIST / f"players_{season}.parquet", index=False)
     g = g.reset_index()
     g["season"] = season
     return g, out, lu
